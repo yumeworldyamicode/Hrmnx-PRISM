@@ -48,6 +48,11 @@ let music = null;
 let rayeTheme = null;
 let started = false;
 let titleTransitionStarted = false;
+let chapterOneActive = false;
+let chapterOneLine = -1;
+let church = null;
+let cutsceneStartedAt = 0;
+let cutsceneVoice = null;
 
 function stopVoice() {
   if (!currentVoice) return;
@@ -130,6 +135,10 @@ document.querySelectorAll("[data-language]").forEach(button => {
 
 nextButton.addEventListener("click", () => {
   if (nextButton.disabled) return;
+  if (chapterOneActive) {
+    advanceChapterOne();
+    return;
+  }
   window.clearTimeout(typingTimer);
   stopVoice();
 
@@ -187,14 +196,131 @@ function finishIntro() {
   }, 1100);
 }
 
-newGameButton.addEventListener("click", () => {
+newGameButton.addEventListener("click", startChapterOne);
+
+
+const chapterOneLines = {
+  en: ["This... church...", "The Refraction is near, we'll all be demolished."],
+  ko: ["이... 교회...", "리프랙션이 가까워. 우리 모두 무너지고 말 거야."]
+};
+
+function buildChurch() {
+  church = new THREE.Group();
+  const stone = new THREE.MeshStandardMaterial({ color: 0x77716b, roughness: 0.94 });
+  const darkStone = new THREE.MeshStandardMaterial({ color: 0x29272a, roughness: 1 });
+  const wood = new THREE.MeshStandardMaterial({ color: 0x34251f, roughness: 0.86 });
+  const glassMats = [0x6b3840, 0x344c65, 0x8a7448, 0x52634e].map(c =>
+    new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.18, roughness: 0.7 })
+  );
+  const addBox = (w,h,d,x,y,z,mat) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+    m.position.set(x,y,z); church.add(m); return m;
+  };
+  // Long, empty stone nave and raised sanctuary.
+  addBox(13,0.35,30,0,-0.2,-8, darkStone);
+  addBox(13,0.45,5,0,0.18,-19, stone);
+  addBox(12,0.35,4,0,0.12,6, stone);
+  addBox(0.5,8,30,-6.25,3.8,-8,stone);
+  addBox(0.5,8,30,6.25,3.8,-8,stone);
+  addBox(13,0.5,30,0,8,-8,darkStone);
+  // High pointed-feeling ceiling ribs, repeated down the nave.
+  for (let z=4; z>=-20; z-=4) {
+    const ribMat = new THREE.MeshStandardMaterial({color:0x49444a, roughness:0.9});
+    const left = new THREE.Mesh(new THREE.BoxGeometry(0.22,7.8,0.22),ribMat);
+    left.position.set(-5.4,4,z); left.rotation.z=-0.68; church.add(left);
+    const right = left.clone(); right.position.x=5.4; right.rotation.z=0.68; church.add(right);
+    addBox(11,0.18,0.22,0,7.65,z,ribMat);
+  }
+  // Stained-glass windows along both sides.
+  for (let z=2, i=0; z>=-18; z-=5, i++) {
+    for (const x of [-5.96,5.96]) {
+      addBox(0.08,3.2,1.65,x,4.7,z,glassMats[i%glassMats.length]);
+      addBox(0.12,3.45,0.12,x,4.7,z,stone);
+      addBox(0.12,0.12,1.8,x,4.7,z,stone);
+    }
+  }
+  // Empty wooden pews, leaving a clear central aisle.
+  for (let z=4; z>=-11; z-=2.2) {
+    for (const x of [-3.35,3.35]) {
+      addBox(2.5,0.18,0.65,x,1.05,z,wood);
+      addBox(2.5,0.9,0.16,x,1.48,z-0.25,wood);
+      for (const dx of [-1.05,1.05]) addBox(0.16,0.95,0.5,x+dx,0.52,z,wood);
+    }
+  }
+  // Altar and a simple cross at the far end. No people or figures.
+  addBox(2.8,1.15,1.1,0,0.8,-20.4,stone);
+  addBox(0.22,2.1,0.22,0,2.55,-21.5,darkStone);
+  addBox(1.25,0.22,0.22,0,2.85,-21.5,darkStone);
+  const warm = new THREE.PointLight(0xc5a77c, 1.2, 12);
+  warm.position.set(0,4,-18); church.add(warm);
+  const ambient = new THREE.AmbientLight(0x9ca5c0,0.42);
+  church.add(ambient);
+  scene.add(church);
+  church.visible = false;
+}
+
+function startChapterOne() {
   titleMenu.hidden = true;
   settingsPanel.hidden = true;
-  newGamePanel.hidden = false;
-  newGameMessage.textContent = language === "ko"
-    ? "첫 번째 이야기가 곧 시작됩니다."
-    : "The first chapter is being prepared.";
-});
+  newGamePanel.hidden = true;
+  titleScreen.classList.remove("visible");
+  titleScreen.hidden = true;
+  document.querySelector("#game-shell").classList.remove("title-active");
+  prism.visible = false;
+  if (!church) buildChurch();
+  church.visible = true;
+  chapterOneActive = true;
+  chapterOneLine = -1;
+  introScreen.hidden = false;
+  introScreen.classList.remove("leaving");
+  passageNode.textContent = "";
+  document.querySelector("#speaker-name").textContent = "???";
+  nextButton.hidden = true;
+  nextButton.disabled = true;
+  cutsceneStartedAt = performance.now();
+  camera.position.set(0.1,2.1,5.8);
+  camera.lookAt(0,2,-12);
+  window.setTimeout(() => {
+    if (!chapterOneActive || chapterOneLine !== -1) return;
+    showChapterOneLine(0);
+  }, 5000);
+}
+
+function showChapterOneLine(index) {
+  chapterOneLine = index;
+  const lines = chapterOneLines[language];
+  passageNode.textContent = lines[index];
+  passageNode.lang = language;
+  nextButton.textContent = index === lines.length - 1
+    ? (language === "ko" ? "계속" : "CONTINUE")
+    : (language === "ko" ? "다음" : "NEXT");
+  nextButton.hidden = false;
+  nextButton.disabled = false;
+  if (cutsceneVoice) {
+    cutsceneVoice.pause();
+    cutsceneVoice.currentTime = 0;
+  }
+  const lang = language === "ko" ? "ko" : "en";
+  cutsceneVoice = new Audio(`./assets/audio/chapter-1/line-0${index+1}-${lang}.mp3`);
+  cutsceneVoice.preload = "auto";
+  cutsceneVoice.play().catch(() => {
+    // Voice files are intentionally optional until supplied by the creator.
+  });
+}
+
+function advanceChapterOne() {
+  if (chapterOneLine === 0) {
+    showChapterOneLine(1);
+    return;
+  }
+  if (cutsceneVoice) cutsceneVoice.pause();
+  chapterOneActive = false;
+  // Chapter 1's opening cutscene is complete; leave the church scene in place
+  // until the next scene is authored.
+  nextButton.hidden = true;
+  passageNode.textContent = "";
+  document.querySelector("#speaker-name").textContent = "";
+}
 
 continueButton.addEventListener("click", () => {
   // Continue remains unavailable until a save system has been added.
@@ -343,13 +469,24 @@ function resize() {
 window.addEventListener("resize", resize, { passive: true });
 resize();
 
+buildChurch();
 const clock = new THREE.Clock();
 function render() {
   const t = clock.getElapsedTime();
 
-  // Keep the prism fixed in place; only its subtle rotation continues.
-  prism.rotation.y = Math.sin(t * 0.22) * 0.22 + t * 0.035;
-  prism.rotation.x = Math.sin(t * 0.17) * 0.045;
+  if (!chapterOneActive) {
+    // Keep the prism fixed in place; only its subtle rotation continues.
+    prism.rotation.y = Math.sin(t * 0.22) * 0.22 + t * 0.035;
+    prism.rotation.x = Math.sin(t * 0.17) * 0.045;
+  } else {
+    // Slow establishing sweep across the empty nave, then settle toward the altar.
+    const elapsed = (performance.now() - cutsceneStartedAt) / 1000;
+    const sweep = Math.min(1, elapsed / 12);
+    camera.position.x = 0.1 + Math.sin(sweep * Math.PI * 1.2) * 1.15;
+    camera.position.y = 2.15 + Math.sin(sweep * Math.PI) * 0.22;
+    camera.position.z = 5.8 - sweep * 1.1;
+    camera.lookAt(Math.sin(sweep * Math.PI * 1.4) * 0.55, 2.2, -12 - sweep * 2.2);
+  }
 
   renderer.render(scene, camera);
   requestAnimationFrame(render);
