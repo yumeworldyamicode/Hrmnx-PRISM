@@ -21,7 +21,6 @@
 <body>
   <main id="game-shell">
     <canvas id="world" aria-hidden="true"></canvas>
-    <div class="black-fade" aria-hidden="true"></div>
 
     <section id="language-screen" class="screen language-screen" aria-labelledby="language-title">
       <div class="language-panel">
@@ -34,11 +33,12 @@
     </section>
 
     <section id="intro-screen" class="screen intro-screen" hidden aria-live="polite">
-      <div class="passage-wrap">
-        <p id="passage" class="passage"></p>
-      </div>
-      <div class="controls">
-        <button id="next-button" class="next-button" type="button" disabled>NEXT</button>
+      <div class="dialogue-board">
+        <div class="speaker-name" id="speaker-name">???</div>
+        <p id="passage" class="dialogue-text"></p>
+        <div class="dialogue-controls">
+          <button id="next-button" class="next-button" type="button" disabled>NEXT</button>
+        </div>
       </div>
     </section>
 
