@@ -336,7 +336,7 @@ const internalReflectionGroup = new THREE.Group();
   const material = titleMaterial.clone();
   material.opacity = 0;
   const reflected = new THREE.Mesh(titlePlane.geometry, material);
-  reflected.position.set(config.x, 1.02 + config.y, config.z);
+  reflected.position.set(config.x, config.y, config.z);
   reflected.rotation.set(config.rx, config.ry, 0);
   reflected.scale.set(config.sx, config.sy, 1);
   reflected.userData.targetOpacity = config.opacity;
