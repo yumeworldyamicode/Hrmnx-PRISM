@@ -258,6 +258,85 @@ const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.035).texture;
 pmrem.dispose();
 
+
+// Full-frame spectral flare field. The moving radial streaks sit behind the
+// title and prism, so their light appears to pass through the glass.
+const flareUniforms = {
+  uTime: { value: 0 },
+  uTint: { value: new THREE.Color(0xff3434) },
+  uAspect: { value: 1 }
+};
+const flareMaterial = new THREE.ShaderMaterial({
+  uniforms: flareUniforms,
+  transparent: true,
+  depthWrite: false,
+  vertexShader: `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: `
+    varying vec2 vUv;
+    uniform float uTime;
+    uniform float uAspect;
+    uniform vec3 uTint;
+    void main() {
+      vec2 p = (vUv - 0.5) * vec2(uAspect, 1.0);
+      float a = atan(p.y, p.x);
+      float r = length(p);
+      float sweep = uTime * 0.12;
+      float rays = pow(max(0.0, sin(a * 17.0 + sin(a * 4.0 + sweep) * 1.4 + sweep)), 22.0);
+      float fineRays = pow(max(0.0, sin(a * 39.0 - sweep * 1.7)), 34.0);
+      float core = exp(-r * 5.2);
+      float haze = exp(-abs(p.y - sin(p.x * 2.2 + sweep) * 0.07) * 18.0) * exp(-abs(p.x) * 1.2);
+      float movingGlint = exp(-length(p - vec2(sin(sweep) * 0.28, cos(sweep * 0.8) * 0.18)) * 18.0);
+      float intensity = rays * 0.22 + fineRays * 0.10 + core * 0.18 + haze * 0.12 + movingGlint * 0.35;
+      vec3 spectral = mix(uTint, vec3(0.68, 0.82, 1.0), 0.42 + 0.28 * sin(a * 3.0 + sweep));
+      vec3 colour = spectral * intensity;
+      gl_FragColor = vec4(colour, clamp(intensity * 1.8, 0.0, 0.58));
+    }
+  `
+});
+const flareField = new THREE.Mesh(new THREE.PlaneGeometry(22, 14), flareMaterial);
+flareField.position.set(0, 0, -3.2);
+scene.add(flareField);
+
+// The title is a real scene texture, not DOM text. This lets the glass prism
+// refract, duplicate and internally reflect the lettering.
+const titleCanvas = document.createElement("canvas");
+titleCanvas.width = 1800;
+titleCanvas.height = 520;
+const titleContext = titleCanvas.getContext("2d");
+const titleTexture = new THREE.CanvasTexture(titleCanvas);
+titleTexture.colorSpace = THREE.SRGBColorSpace;
+titleTexture.minFilter = THREE.LinearMipmapLinearFilter;
+titleTexture.magFilter = THREE.LinearFilter;
+const titleMaterial = new THREE.MeshBasicMaterial({
+  map: titleTexture, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  opacity: 0
+});
+const titlePlane = new THREE.Mesh(new THREE.PlaneGeometry(3.9, 1.13), titleMaterial);
+titlePlane.position.set(0, 1.02, -1.55);
+scene.add(titlePlane);
+function paintSceneTitle(colour) {
+  titleContext.clearRect(0, 0, titleCanvas.width, titleCanvas.height);
+  titleContext.textAlign = "center";
+  titleContext.textBaseline = "middle";
+  titleContext.shadowColor = colour;
+  titleContext.shadowBlur = 34;
+  titleContext.fillStyle = colour;
+  titleContext.font = "400 270px Georgia, serif";
+  titleContext.fillText("PRISM", 900, 205);
+  titleContext.shadowBlur = 18;
+  titleContext.font = "400 55px Georgia, serif";
+  titleContext.letterSpacing = "24px";
+  titleContext.fillText("THE REFRACTION", 900, 410);
+  titleTexture.needsUpdate = true;
+}
+paintSceneTitle("#ffffff");
+
 scene.add(new THREE.AmbientLight(0xb9c6e8, 0.28));
 
 const keyLight = new THREE.DirectionalLight(0xf4f5ff, 2.0);
@@ -336,29 +415,6 @@ const reflectedRim = new THREE.PointLight(0x9bbcff, 1.8, 5, 1.8);
 reflectedRim.position.set(1.7, -0.75, 1.6);
 prism.add(reflectedRim);
 
-// A restrained, translucent inner facet gives the glass a visible depth and
-// catches the same colour cycle as the logo without obscuring it.
-const innerFacet = new THREE.Mesh(
-  new THREE.PlaneGeometry(1.72, 1.32),
-  new THREE.MeshPhysicalMaterial({
-    color: 0xffffff,
-    metalness: 0.16,
-    roughness: 0.025,
-    transmission: 0.62,
-    thickness: 1.8,
-    ior: 1.52,
-    iridescence: 1,
-    iridescenceThicknessRange: [220, 680],
-    transparent: true,
-    opacity: 0.22,
-    side: THREE.DoubleSide,
-    envMapIntensity: 3.2,
-    depthWrite: false
-  })
-);
-innerFacet.position.set(0, 0.02, 0.79);
-prism.add(innerFacet);
-
 function resize() {
   const width = canvas.clientWidth || window.innerWidth;
   const height = canvas.clientHeight || window.innerHeight;
@@ -397,9 +453,14 @@ function render() {
     spectralRim.color.setHex(colour);
     reflectedRim.color.setHex(colour);
     edgeMaterial.color.setHex(colour);
+    flareUniforms.uTint.value.setHex(colour);
+    paintSceneTitle(colourHex);
     gameLogo.style.setProperty("--prism-colour", colourHex);
   }
 
+  flareUniforms.uTime.value = t;
+  flareUniforms.uAspect.value = camera.aspect;
+  if (titleTransitionStarted) titleMaterial.opacity = Math.min(1, Math.max(0, (t - titleTransitionAt) / 1.25));
   renderer.render(scene, camera);
   requestAnimationFrame(render);
 }
