@@ -36,3 +36,36 @@ button { font: inherit; }
   .dialogue-text { font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; } }
+
+
+/* Title reveal: the prism stays visible while the dialogue scene leaves. */
+.intro-screen { transition: opacity 1s ease; }
+.intro-screen.leaving { opacity: 0; pointer-events: none; }
+.title-screen {
+  justify-content: center;
+  align-items: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.25s ease;
+}
+.title-screen.visible { opacity: 1; pointer-events: auto; }
+.game-logo {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  opacity: 0;
+  transform: translateY(10px);
+  color: var(--prism-colour, #fff);
+  text-align: center;
+  text-shadow: 0 0 9px var(--prism-colour, #fff), 0 0 28px var(--prism-colour, #fff), 0 0 54px color-mix(in srgb, var(--prism-colour, #fff) 70%, transparent);
+  transition: opacity 1.35s ease, transform 1.35s ease, color .25s linear, text-shadow .25s linear;
+}
+.title-screen.visible .game-logo { opacity: 1; transform: translateY(0); }
+.logo-main { font-family: Georgia, "Times New Roman", serif; font-size: clamp(58px, 12vw, 150px); line-height: .9; font-weight: 400; letter-spacing: .16em; padding-left: .16em; }
+.logo-subtitle { font-size: clamp(10px, 1.5vw, 16px); letter-spacing: .48em; padding-left: .48em; }
+@media (prefers-reduced-motion: reduce) {
+  .intro-screen, .title-screen, .game-logo { transition-duration: .01ms !important; }
+}
