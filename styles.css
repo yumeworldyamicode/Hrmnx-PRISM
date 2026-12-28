@@ -69,3 +69,54 @@ button { font: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .intro-screen, .title-screen, .game-logo { transition-duration: .01ms !important; }
 }
+
+
+/* The transparent WebGL canvas is raised above the logo so the glass prism
+   visibly refracts it. Interactive menu controls remain above the canvas. */
+#world { pointer-events: none; }
+#game-shell.title-active #world { z-index: 4; }
+.title-screen { z-index: 2; }
+.game-logo { z-index: 3; }
+.title-menu, .settings-panel, .new-game-panel {
+  position: relative;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-top: 42px;
+}
+.title-menu[hidden], .settings-panel[hidden], .new-game-panel[hidden] { display: none !important; }
+.menu-button {
+  width: min(250px, 72vw);
+  min-height: 43px;
+  padding: 12px 20px;
+  border: 1px solid rgba(255,255,255,.82);
+  border-radius: 0;
+  background: rgba(0,0,0,.68);
+  color: #fff;
+  font-size: 11px;
+  letter-spacing: .2em;
+  cursor: pointer;
+  transition: color .2s ease, background .2s ease, border-color .2s ease;
+}
+.menu-button:hover:not(:disabled), .menu-button:focus-visible {
+  color: #000;
+  background: #fff;
+  outline: none;
+}
+.menu-button:disabled { opacity: .35; cursor: not-allowed; }
+.settings-panel, .new-game-panel {
+  width: min(360px, calc(100vw - 40px));
+  padding: 22px;
+  border: 1px solid rgba(255,255,255,.75);
+  background: rgba(0,0,0,.88);
+}
+.settings-panel h2 { margin: 0 0 10px; font-size: 14px; font-weight: 400; letter-spacing: .2em; }
+.setting-row { display: flex; flex-direction: column; gap: 14px; width: 100%; font-size: 10px; letter-spacing: .16em; }
+.setting-row input { width: 100%; accent-color: white; cursor: pointer; }
+.new-game-panel p { margin: 0 0 8px; text-align: center; line-height: 1.7; }
+@media (max-width: 520px) {
+  .title-menu { margin-top: 30px; gap: 9px; }
+  .menu-button { min-height: 40px; }
+}
