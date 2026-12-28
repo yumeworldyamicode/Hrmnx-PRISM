@@ -200,3 +200,16 @@ button { font: inherit; }
 .title-screen:not(.visible) .game-logo {
   opacity: 0 !important;
 }
+
+/* A restrained model-loading interstitial, shown while the church scene is built. */
+.model-loading {
+  position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
+  padding:24px;background:rgba(0,0,0,.96);color:#fff;text-align:center;
+}
+.model-loading[hidden]{display:none!important}
+.loading-inner{width:min(310px,78vw)}
+.loading-title{font-size:clamp(17px,3vw,22px);letter-spacing:.28em;margin-bottom:22px}
+.loading-caption{font-size:12px;letter-spacing:.12em;color:rgba(255,255,255,.78);min-height:18px}
+.loading-track{height:1px;background:rgba(255,255,255,.22);margin:18px 0 12px;overflow:hidden}
+.loading-progress{height:100%;width:0;background:#fff;transition:width .32s ease}
+.loading-foot{font-size:9px;letter-spacing:.24em;color:rgba(255,255,255,.48)}
