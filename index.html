@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#17121a">
+  <meta name="theme-color" content="#000000">
   <meta name="description" content="PRISM: The Refraction — an atmospheric 3D visual novel.">
   <title>PRISM: The Refraction</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -21,73 +21,28 @@
 <body>
   <main id="game-shell">
     <canvas id="world" aria-hidden="true"></canvas>
-    <div class="vignette" aria-hidden="true"></div>
-    <div class="grain" aria-hidden="true"></div>
-
-    <header class="top-mark" aria-label="PRISM: The Refraction">
-      <span class="top-mark__name">PRISM</span>
-      <span class="top-mark__subtitle">THE REFRACTION</span>
-    </header>
+    <div class="black-fade" aria-hidden="true"></div>
 
     <section id="language-screen" class="screen language-screen" aria-labelledby="language-title">
-      <div class="ornament ornament--top">✧ ───────────── ✧</div>
-      <p class="eyebrow" data-i18n="languageEyebrow">A STORY BEYOND PERCEPTION</p>
-      <h1 id="language-title" class="language-title">PRISM</h1>
-      <p class="language-subtitle">THE REFRACTION</p>
-      <div class="fine-rule"></div>
-      <h2 class="screen-heading" data-i18n="chooseLanguage">Choose your language</h2>
-      <p class="screen-description" data-i18n="languageDescription">Select the language you would like to experience the story in.</p>
-      <div class="language-options">
-        <button class="language-button" type="button" data-language="en">
-          <span class="language-native">English</span>
-          <span class="language-local">ENGLISH</span>
-        </button>
-        <button class="language-button" type="button" data-language="ko">
-          <span class="language-native">한국어</span>
-          <span class="language-local">KOREAN</span>
-        </button>
+      <div class="language-panel">
+        <h1 id="language-title">SELECT LANGUAGE</h1>
+        <div class="language-options">
+          <button class="language-button" type="button" data-language="ko" lang="ko">한국어</button>
+          <button class="language-button" type="button" data-language="en">ENGLISH</button>
+        </div>
       </div>
-      <div class="ornament ornament--bottom">✧ ───────────── ✧</div>
     </section>
 
-    <section id="title-screen" class="screen title-screen" hidden>
-      <div class="title-copy">
-        <p class="eyebrow" data-i18n="titleEyebrow">AN INTERACTIVE STORY</p>
-        <h1 class="game-title">PRISM</h1>
-        <p class="game-subtitle">THE REFRACTION</p>
-        <div class="title-rule"></div>
-        <p class="title-tagline" data-i18n="tagline">Some truths only appear when light is divided.</p>
+    <section id="intro-screen" class="screen intro-screen" hidden aria-live="polite">
+      <div class="passage-wrap">
+        <p id="passage" class="passage"></p>
       </div>
-      <nav class="main-menu" aria-label="Main menu">
-        <button class="menu-button menu-button--primary" id="new-game" data-i18n="newGame">New Game</button>
-        <button class="menu-button" id="continue-game" data-i18n="continue" disabled>Continue</button>
-        <button class="menu-button" id="open-settings" data-i18n="settings">Settings</button>
-      </nav>
-      <p class="version-label">PRISM: THE REFRACTION <span>·</span> PROTOTYPE</p>
+      <div class="controls">
+        <button id="next-button" class="next-button" type="button" disabled>NEXT</button>
+      </div>
     </section>
 
-    <section id="story-screen" class="screen story-screen" hidden aria-live="polite">
-      <div class="chapter-label" data-i18n="prototypeLabel">PROLOGUE · PROTOTYPE</div>
-      <div class="dialogue-frame">
-        <div class="dialogue-name" id="speaker-name" data-i18n="narrator">Narration</div>
-        <p id="dialogue-text" class="dialogue-text"></p>
-        <button id="next-line" class="dialogue-next" type="button" data-i18n="continueStory">Continue ›</button>
-      </div>
-      <button id="return-menu" class="return-menu" type="button" data-i18n="returnMenu">Return to title</button>
-    </section>
-
-    <section id="settings-screen" class="screen settings-screen" hidden>
-      <div class="settings-panel">
-        <p class="eyebrow" data-i18n="settingsEyebrow">PREFERENCES</p>
-        <h2 data-i18n="settings">Settings</h2>
-        <label for="settings-language" data-i18n="languageLabel">Language</label>
-        <select id="settings-language">
-          <option value="en">English</option>
-          <option value="ko">한국어</option>
-        </select>
-        <button class="menu-button" id="back-title" data-i18n="back">Back</button>
-      </div>
-    </section>
+    <div class="audio-credit" aria-hidden="true">PRISM: THE REFRACTION</div>
   </main>
   <script type="module" src="./game.js"></script>
 </body>
