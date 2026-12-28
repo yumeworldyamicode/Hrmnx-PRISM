@@ -325,6 +325,9 @@ function buildChurch() {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
     m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true; church.add(m); return m;
   };
+  const archStone = new THREE.MeshStandardMaterial({ color: 0x77716b, roughness: .94, map: stoneMap, roughnessMap: stoneMap.userData.roughnessMap, normalMap: stoneMap.userData.normalMap, normalScale: new THREE.Vector2(.55,.55) });
+  const moulding = new THREE.MeshStandardMaterial({ color: 0x514b47, roughness: .82 });
+
   // Broad stone nave, tiled floor, and heavy masonry walls.
   addBox(13,.38,30,0,-.2,-8,darkStone);
   addBox(13,.12,30,0,.03,-8,trim);
@@ -446,8 +449,6 @@ function buildChurch() {
   const ambient=new THREE.AmbientLight(0x9ca5c0,.42);church.add(ambient);
   // Replace the crude flat ceiling silhouette with a deep Gothic rib vault.
   // Each bay is built from curved masonry ribs rather than flat rectangular beams.
-  const archStone = new THREE.MeshStandardMaterial({ color: 0x77716b, roughness: .94, map: stoneMap, roughnessMap: stoneMap.userData.roughnessMap, normalMap: stoneMap.userData.normalMap, normalScale: new THREE.Vector2(.55,.55) });
-  const moulding = new THREE.MeshStandardMaterial({ color: 0x514b47, roughness: .82 });
   const makeRib = (points, radius, material) => {
     const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
     const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 36, radius, 10, false), material);
