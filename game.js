@@ -26,6 +26,16 @@ const languageScreen = document.querySelector("#language-screen");
 const introScreen = document.querySelector("#intro-screen");
 const titleScreen = document.querySelector("#title-screen");
 const gameLogo = document.querySelector("#game-logo");
+const newGameButton = document.querySelector("#new-game-button");
+const continueButton = document.querySelector("#continue-button");
+const settingsButton = document.querySelector("#settings-button");
+const settingsPanel = document.querySelector("#settings-panel");
+const settingsClose = document.querySelector("#settings-close");
+const musicVolume = document.querySelector("#music-volume");
+const titleMenu = document.querySelector("#title-menu");
+const newGamePanel = document.querySelector("#new-game-panel");
+const returnMenuButton = document.querySelector("#return-menu-button");
+const newGameMessage = document.querySelector("#new-game-message");
 const passageNode = document.querySelector("#passage");
 const nextButton = document.querySelector("#next-button");
 
@@ -177,8 +187,42 @@ function finishIntro() {
   titleTransitionStarted = true;
   window.setTimeout(() => {
     introScreen.hidden = true;
+    document.querySelector("#game-shell").classList.add("title-active");
   }, 1100);
 }
+
+newGameButton.addEventListener("click", () => {
+  titleMenu.hidden = true;
+  settingsPanel.hidden = true;
+  newGamePanel.hidden = false;
+  newGameMessage.textContent = language === "ko"
+    ? "첫 번째 이야기가 곧 시작됩니다."
+    : "The first chapter is being prepared.";
+});
+
+continueButton.addEventListener("click", () => {
+  // Continue remains unavailable until a save system has been added.
+});
+
+settingsButton.addEventListener("click", () => {
+  titleMenu.hidden = true;
+  settingsPanel.hidden = false;
+});
+
+settingsClose.addEventListener("click", () => {
+  settingsPanel.hidden = true;
+  titleMenu.hidden = false;
+});
+
+musicVolume.addEventListener("input", () => {
+  const volume = Number(musicVolume.value) / 100;
+  if (rayeTheme) rayeTheme.volume = volume;
+});
+
+returnMenuButton.addEventListener("click", () => {
+  newGamePanel.hidden = true;
+  titleMenu.hidden = false;
+});
 
 window.addEventListener("pagehide", () => {
   window.clearTimeout(typingTimer);
@@ -193,7 +237,7 @@ window.addEventListener("pagehide", () => {
 // particles or extra scenery: the prism is the sole 3D object in the scene.
 const canvas = document.querySelector("#world");
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x000000);
+scene.background = null;
 
 const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
 camera.position.set(0.15, 0.22, 7.4);
@@ -202,7 +246,7 @@ camera.lookAt(0, 0, 0);
 const renderer = new THREE.WebGLRenderer({
   canvas,
   antialias: true,
-  alpha: false,
+  alpha: true,
   powerPreference: "high-performance"
 });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
