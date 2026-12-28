@@ -474,6 +474,61 @@ function buildChurch() {
       cap.position.set(x+dx,2.1,z-.38);cap.scale.set(1,.7,1);church.add(cap);
     }
   }
+  // A richly woven central runner, inspired by the reference church's carpet.
+  const carpetCanvas=document.createElement("canvas");
+  carpetCanvas.width=512;carpetCanvas.height=1024;
+  const carpetCtx=carpetCanvas.getContext("2d");
+  carpetCtx.fillStyle="#48252b";carpetCtx.fillRect(0,0,512,1024);
+  carpetCtx.fillStyle="#9a7548";carpetCtx.fillRect(18,0,18,1024);carpetCtx.fillRect(476,0,18,1024);
+  carpetCtx.fillStyle="#c2a16a";carpetCtx.fillRect(43,0,5,1024);carpetCtx.fillRect(464,0,5,1024);
+  for(let y=28;y<1024;y+=92){
+    carpetCtx.save();carpetCtx.translate(256,y);carpetCtx.rotate(Math.PI/4);
+    carpetCtx.fillStyle="#8a4b4d";carpetCtx.fillRect(-28,-28,56,56);
+    carpetCtx.strokeStyle="#d0ad70";carpetCtx.lineWidth=5;carpetCtx.strokeRect(-23,-23,46,46);
+    carpetCtx.fillStyle="#d0ad70";carpetCtx.beginPath();carpetCtx.arc(0,0,8,0,Math.PI*2);carpetCtx.fill();
+    carpetCtx.restore();
+    carpetCtx.strokeStyle="rgba(210,178,119,.7)";carpetCtx.lineWidth=3;
+    carpetCtx.beginPath();carpetCtx.moveTo(60,y+45);carpetCtx.lineTo(452,y+45);carpetCtx.stroke();
+  }
+  const carpetTexture=new THREE.CanvasTexture(carpetCanvas);
+  carpetTexture.colorSpace=THREE.SRGBColorSpace;
+  carpetTexture.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),12);
+  const carpetMat=new THREE.MeshStandardMaterial({map:carpetTexture,roughness:1});
+  const carpet=new THREE.Mesh(new THREE.PlaneGeometry(2.35,25.5),carpetMat);
+  carpet.rotation.x=-Math.PI/2;carpet.position.set(0,.18,-7.2);
+  carpet.receiveShadow=true;church.add(carpet);
+
+  // Layered altar steps give the sanctuary a more deliberate architectural rise.
+  addBox(4.5,.22,2.55,0,.24,-19.35,archStone);
+  addBox(4.05,.2,2.15,0,.45,-19.72,stone);
+  addBox(3.55,.16,1.72,0,.63,-20.02,archStone);
+  for(const x of [-1.9,1.9]){
+    const stepEdge=new THREE.Mesh(new THREE.BoxGeometry(.055,.22,2.45),moulding);
+    stepEdge.position.set(x,.36,-19.35);church.add(stepEdge);
+  }
+
+  // Suspended antique lanterns: chain links, turned brass collars, glass body and warm cores.
+  const lampMetal=new THREE.MeshStandardMaterial({color:0x5b4630,metalness:.78,roughness:.3});
+  const lampGlass=new THREE.MeshPhysicalMaterial({color:0x9b8052,transparent:true,opacity:.32,roughness:.18,metalness:.08,transmission:.35,emissive:0x6b421d,emissiveIntensity:.22});
+  for(const z of [-2,-9,-16]){
+    const chainCurve=new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0,8.05,z),new THREE.Vector3(0,7.72,z),
+      new THREE.Vector3(0,7.38,z),new THREE.Vector3(0,7.12,z)
+    ]);
+    church.add(new THREE.Mesh(new THREE.TubeGeometry(chainCurve,18,.025,8,false),lampMetal));
+    const collar=new THREE.Mesh(new THREE.TorusGeometry(.2,.035,8,20),lampMetal);
+    collar.position.set(0,7.08,z);church.add(collar);
+    const lampProfile=[[0,0],[.12,.04],[.2,.15],[.28,.36],[.24,.56],[.15,.72],[.1,.82],[0,.84]].map(([r,y])=>new THREE.Vector2(r,y));
+    const lampBody=new THREE.Mesh(new THREE.LatheGeometry(lampProfile,20),lampGlass);
+    lampBody.position.set(0,6.18,z);lampBody.castShadow=true;church.add(lampBody);
+    const lowerRing=new THREE.Mesh(new THREE.TorusGeometry(.13,.035,8,20),lampMetal);
+    lowerRing.position.set(0,6.18,z);church.add(lowerRing);
+    const crown=new THREE.Mesh(new THREE.ConeGeometry(.19,.2,12),lampMetal);
+    crown.position.set(0,7.03,z);church.add(crown);
+    const glow=new THREE.PointLight(0xffd49a,5,8,1.7);
+    glow.position.set(0,6.62,z);church.add(glow);
+  }
+
   // Shared brass material for the altar's decorative arch details.
   const brass = new THREE.MeshStandardMaterial({color:0x8e7547,metalness:.72,roughness:.28});
   // Sculpted altar: chamfered mensa, recessed Gothic panels and a stepped stone plinth.
