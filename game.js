@@ -326,6 +326,7 @@ scene.add(titlePlane);
 // different angles create the layered mirror/reflection impression without
 // changing the proportions of the main lettering.
 const internalReflections = [];
+const internalReflectionGroup = new THREE.Group();
 [
   { x: 0.0, y: 0.02, z: 0.48, ry: Math.PI, rx: 0.08, opacity: 0.27, sx: -0.72, sy: 0.72 },
   { x: -0.08, y: 0.0, z: 0.30, ry: 0.52, rx: -0.16, opacity: 0.19, sx: 0.58, sy: 0.58 },
@@ -340,7 +341,7 @@ const internalReflections = [];
   reflected.scale.set(config.sx, config.sy, 1);
   reflected.userData.targetOpacity = config.opacity;
   internalReflections.push(reflected);
-  prism.add(reflected);
+  internalReflectionGroup.add(reflected);
 });
 function paintSceneTitle(colour) {
   titleContext.clearRect(0, 0, titleCanvas.width, titleCanvas.height);
@@ -417,6 +418,7 @@ const glass = new THREE.MeshPhysicalMaterial({
 
 const prism = new THREE.Group();
 prism.add(new THREE.Mesh(prismGeometry, glass));
+prism.add(internalReflectionGroup);
 
 const edgeGeometry = new THREE.EdgesGeometry(prismGeometry, 13);
 const edgeMaterial = new THREE.LineBasicMaterial({
