@@ -178,7 +178,7 @@ function finishIntro() {
   window.setTimeout(() => {
     introScreen.hidden = true;
   }, 1100);
-});
+}
 
 window.addEventListener("pagehide", () => {
   window.clearTimeout(typingTimer);
