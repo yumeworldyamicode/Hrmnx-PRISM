@@ -1,0 +1,76 @@
+:root {
+  color-scheme: dark;
+  --ink: #17121a;
+  --panel: rgba(25, 19, 29, .88);
+  --rose: #d7a8c6;
+  --rose-bright: #f0cce2;
+  --muted: #c3b2c2;
+  --line: rgba(222, 177, 210, .55);
+  font-family: Georgia, "Nanum Myeongjo", serif;
+}
+* { box-sizing: border-box; }
+html, body { width: 100%; min-height: 100%; margin: 0; background: var(--ink); }
+body { overflow: hidden; color: #f5eaf2; }
+button, select { font: inherit; }
+button { color: inherit; }
+#game-shell { position: relative; width: 100%; min-height: 100svh; overflow: hidden; isolation: isolate; background: #17121a; }
+#world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: -3; }
+.vignette, .grain { position: absolute; inset: 0; pointer-events: none; }
+.vignette { z-index: -2; background: radial-gradient(ellipse at 50% 42%, transparent 12%, rgba(10,7,12,.28) 58%, rgba(7,5,9,.88) 100%), linear-gradient(90deg, rgba(10,7,12,.38), transparent 45%, rgba(10,7,12,.38)); }
+.grain { z-index: -1; opacity: .11; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.32'/%3E%3C/svg%3E"); }
+.top-mark { position: absolute; top: 24px; left: 30px; display: flex; flex-direction: column; gap: 2px; opacity: .82; }
+.top-mark__name { font-size: 19px; letter-spacing: .34em; }
+.top-mark__subtitle { font-size: 8px; letter-spacing: .23em; color: var(--rose); }
+.screen { position: relative; min-height: 100svh; width: 100%; display: flex; align-items: center; justify-content: center; flex-direction: column; padding: 82px 22px 40px; }
+.screen[hidden] { display: none; }
+.language-screen { text-align: center; background: radial-gradient(ellipse at center, rgba(33,22,34,.24), rgba(13,9,16,.55) 72%); }
+.ornament { color: var(--rose); font-size: 11px; letter-spacing: .18em; opacity: .8; }
+.ornament--top { margin-bottom: 30px; }
+.ornament--bottom { margin-top: 36px; }
+.eyebrow { color: var(--rose); font-size: 9px; letter-spacing: .34em; margin: 0 0 16px; }
+.language-title, .game-title { font-weight: 400; letter-spacing: .28em; margin: 0; padding-left: .28em; text-shadow: 0 2px 24px rgba(0,0,0,.7); }
+.language-title { font-size: clamp(42px, 7vw, 76px); }
+.language-subtitle, .game-subtitle { color: var(--rose-bright); font-size: 10px; letter-spacing: .42em; margin: 12px 0 0; padding-left: .42em; }
+.fine-rule, .title-rule { height: 1px; background: linear-gradient(90deg, transparent, var(--line), transparent); width: min(320px, 72vw); margin: 28px auto; }
+.screen-heading { font-size: 18px; font-weight: 400; margin: 0 0 10px; }
+.screen-description { color: #c5b7c3; font-size: 12px; margin: 0; }
+.language-options { display: flex; gap: 14px; margin-top: 28px; }
+.language-button { min-width: 142px; padding: 13px 20px 11px; border: 1px solid rgba(220,177,208,.58); background: rgba(35,25,37,.68); cursor: pointer; transition: background .2s, border-color .2s, transform .2s; }
+.language-button:hover, .language-button:focus-visible { background: rgba(105,65,95,.48); border-color: #f0cce2; transform: translateY(-2px); outline: none; }
+.language-native { display: block; font-size: 16px; }
+.language-local { display: block; margin-top: 5px; font: 8px Georgia, serif; letter-spacing: .2em; color: var(--rose); }
+.title-screen { justify-content: center; text-align: center; }
+.title-copy { margin-top: 1vh; }
+.game-title { font-size: clamp(56px, 9vw, 104px); }
+.game-subtitle { font-size: 11px; }
+.title-rule { margin: 26px auto 18px; }
+.title-tagline { color: #e2d4df; font-size: 13px; font-style: italic; }
+.main-menu { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 42px; width: min(260px, 80vw); }
+.menu-button { width: 100%; border: 1px solid rgba(218,178,207,.38); background: rgba(25,18,29,.65); padding: 12px 18px; color: #e9dce7; font-size: 13px; cursor: pointer; transition: .2s; }
+.menu-button:hover:not(:disabled), .menu-button:focus-visible:not(:disabled) { border-color: var(--rose-bright); background: rgba(94,57,84,.58); color: white; outline: none; }
+.menu-button--primary { border-color: rgba(235,192,220,.75); background: rgba(89,52,79,.62); }
+.menu-button:disabled { opacity: .38; cursor: not-allowed; }
+.version-label { position: absolute; bottom: 20px; font: 8px Georgia, serif; letter-spacing: .2em; color: #a999a7; }
+.version-label span { color: var(--rose); padding: 0 6px; }
+.story-screen { justify-content: flex-end; padding-bottom: 7vh; }
+.chapter-label { position: absolute; top: 100px; color: var(--rose-bright); font-size: 9px; letter-spacing: .25em; }
+.dialogue-frame { width: min(900px, 94vw); min-height: 170px; padding: 22px 26px 18px; border: 1px solid rgba(222,177,210,.72); outline: 1px solid rgba(30,20,30,.8); outline-offset: -6px; background: linear-gradient(115deg, rgba(26,19,29,.91), rgba(45,29,44,.84)); box-shadow: 0 12px 45px rgba(0,0,0,.45); }
+.dialogue-name { display: inline-block; color: #f1cde3; border-bottom: 1px solid var(--line); padding-bottom: 6px; font-size: 13px; }
+.dialogue-text { min-height: 58px; color: #f0e5ee; font-size: 16px; line-height: 1.9; margin: 14px 0 8px; }
+.dialogue-next, .return-menu { border: 0; background: transparent; color: var(--rose-bright); cursor: pointer; font-size: 12px; }
+.dialogue-next { display: block; margin-left: auto; }
+.return-menu { margin-top: 18px; color: #c8b7c5; }
+.settings-panel { width: min(390px, 92vw); padding: 32px; border: 1px solid var(--line); background: rgba(25,18,29,.92); box-shadow: 0 15px 50px #0008; }
+.settings-panel h2 { font-weight: 400; margin: 0 0 26px; }
+.settings-panel label { display: block; color: var(--muted); font-size: 12px; margin-bottom: 8px; }
+.settings-panel select { width: 100%; padding: 11px; margin-bottom: 20px; color: #f5eaf2; border: 1px solid var(--line); background: #211925; }
+@media (max-width: 560px) {
+  .top-mark { top: 17px; left: 18px; }
+  .language-options { flex-direction: column; width: min(240px, 80vw); }
+  .language-button { width: 100%; }
+  .screen-description { max-width: 280px; line-height: 1.7; }
+  .dialogue-frame { padding: 19px 18px 15px; }
+  .dialogue-text { font-size: 14px; }
+}
+body.lang-ko { font-family: "Nanum Myeongjo", serif; }
+body.lang-ko .language-local, body.lang-ko .version-label { font-family: Georgia, serif; }
