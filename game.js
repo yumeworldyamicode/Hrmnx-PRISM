@@ -468,14 +468,43 @@ function buildChurch() {
       }
     }
   }
-  // Engaged columns with layered bases and capitals, aligned to the nave bays.
+  // Carved Gothic piers: octagonal shafts, moulded bases and layered capitals.
+  const capitalStone = new THREE.MeshStandardMaterial({color:0x8a8278,map:stoneMap,roughness:.92,normalMap:stoneMap.userData.normalMap,normalScale:new THREE.Vector2(.45,.45)});
+  const leafStone = new THREE.MeshStandardMaterial({color:0x696159,roughness:.9});
   for (const x of [-5.45,5.45]) for (let z=5;z>=-19;z-=4) {
-    addBox(.82,.24,.92,x,.18,z,trim);
-    addBox(.62,.24,.72,x,.42,z,archStone);
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.28,.34,5.25,20,1),archStone);
-    shaft.position.set(x,3.05,z); shaft.castShadow=true; shaft.receiveShadow=true; church.add(shaft);
-    addBox(.92,.24,.96,x,5.78,z,archStone);
-    addBox(1.05,.16,1.08,x,5.96,z,moulding);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(.48,.53,.2,8),archStone);
+    base.position.set(x,.22,z);base.castShadow=true;base.receiveShadow=true;church.add(base);
+    const torus = new THREE.Mesh(new THREE.TorusGeometry(.36,.075,8,8),moulding);
+    torus.rotation.x=Math.PI/2;torus.position.set(x,.48,z);church.add(torus);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.285,.34,5.05,8,1),capitalStone);
+    shaft.position.set(x,3.12,z);shaft.castShadow=true;shaft.receiveShadow=true;church.add(shaft);
+    // Fine vertical flutes catch the window light along the stone shaft.
+    for(let n=0;n<8;n++){
+      const a=n*Math.PI/4;
+      const flute=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,4.55,6),moulding);
+      flute.position.set(x+Math.cos(a)*.281,3.12,z+Math.sin(a)*.281);
+      flute.castShadow=true;church.add(flute);
+    }
+    const neck=new THREE.Mesh(new THREE.CylinderGeometry(.38,.31,.22,8),moulding);
+    neck.position.set(x,5.72,z);church.add(neck);
+    const abacus=new THREE.Mesh(new THREE.CylinderGeometry(.57,.4,.24,8),capitalStone);
+    abacus.position.set(x,5.96,z);abacus.castShadow=true;church.add(abacus);
+    const upper=new THREE.Mesh(new THREE.CylinderGeometry(.52,.57,.13,8),moulding);
+    upper.position.set(x,6.14,z);church.add(upper);
+    // Stylised carved leaf bosses around the capital, kept shallow like worn stone carving.
+    for(let n=0;n<8;n++){
+      const a=n*Math.PI/4;
+      const leafShape=new THREE.Shape();
+      leafShape.moveTo(0,0);leafShape.quadraticCurveTo(-.12,.18,-.045,.43);
+      leafShape.quadraticCurveTo(0,.5,.045,.43);leafShape.quadraticCurveTo(.12,.18,0,0);
+      const leafGeo=new THREE.ShapeGeometry(leafShape,8);
+      const leaf=new THREE.Mesh(leafGeo,leafStone);
+      leaf.position.set(x+Math.cos(a)*.39,5.78,z+Math.sin(a)*.39);
+      leaf.rotation.y=-a;leaf.scale.set(.85,.85,.85);church.add(leaf);
+    }
+    // Projecting impost mouldings visually connect each pier to the vault ribs.
+    const impost=new THREE.Mesh(new THREE.CylinderGeometry(.62,.48,.16,8),archStone);
+    impost.position.set(x,6.28,z);impost.castShadow=true;church.add(impost);
   }
   // Deep window reveals, stone mullions and tracery-like pointed tops.
   for (let z=2;z>=-18;z-=5) for (const x of [-5.78,5.78]) {
