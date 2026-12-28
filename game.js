@@ -474,6 +474,8 @@ function buildChurch() {
       cap.position.set(x+dx,2.1,z-.38);cap.scale.set(1,.7,1);church.add(cap);
     }
   }
+  // Shared brass material for the altar's decorative arch details.
+  const brass = new THREE.MeshStandardMaterial({color:0x8e7547,metalness:.72,roughness:.28});
   // Sculpted altar: chamfered mensa, recessed Gothic panels and a stepped stone plinth.
   const altarBody=roundedBoard(2.72,1.12,1.02,.12,stone);
   altarBody.position.set(-1.36,.34,-20.91);altarBody.castShadow=true;altarBody.receiveShadow=true;church.add(altarBody);
@@ -597,7 +599,6 @@ function buildChurch() {
   const linen = new THREE.MeshStandardMaterial({color:0xc9c4b8,roughness:1});
   addBox(2.95,.055,1.18,0,1.52,-20.4,linen);
   for(let x=-1.05;x<=1.05;x+=.35) addBox(.018,.72,.025,x,.82,-19.83,moulding);
-  const brass = new THREE.MeshStandardMaterial({color:0x8e7547,metalness:.72,roughness:.28});
   addBox(.055,2.25,.055,0,2.7,-21.65,brass);
   addBox(1.18,.065,.055,0,2.96,-21.65,brass);
   // A subdued shaft of daylight from the east window and suspended dust motes.
