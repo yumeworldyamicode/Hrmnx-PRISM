@@ -24,6 +24,8 @@ const passages = {
 
 const languageScreen = document.querySelector("#language-screen");
 const introScreen = document.querySelector("#intro-screen");
+const titleScreen = document.querySelector("#title-screen");
+const gameLogo = document.querySelector("#game-logo");
 const passageNode = document.querySelector("#passage");
 const nextButton = document.querySelector("#next-button");
 
@@ -33,7 +35,12 @@ let typingTimer = 0;
 let clickSound = null;
 let currentVoice = null;
 let music = null;
+let rayeTheme = null;
 let started = false;
+let titleTransitionStarted = false;
+let titleTransitionAt = 0;
+const prismColours = [0xff3434, 0xffd12e, 0x54e879, 0x438cff, 0xa66aff];
+const prismColourHex = ["#ff3434", "#ffd12e", "#54e879", "#438cff", "#a66aff"];
 
 function stopVoice() {
   if (!currentVoice) return;
@@ -125,8 +132,52 @@ nextButton.addEventListener("click", () => {
     return;
   }
 
-  nextButton.hidden = true;
+  finishIntro();
+});
+
+function finishIntro() {
+  if (titleTransitionStarted) return;
+  titleTransitionStarted = true;
+  stopVoice();
+  window.clearTimeout(typingTimer);
   nextButton.disabled = true;
+
+  // Fade only the outgoing PYRE track. The incoming RAYE theme starts at
+  // full volume, without a fade-in. Add the file at this repository path.
+  rayeTheme = new Audio("./assets/audio/raye-theme.mp3");
+  rayeTheme.loop = true;
+  rayeTheme.volume = 1;
+  rayeTheme.preload = "auto";
+  rayeTheme.play().catch(error => {
+    console.warn("RAYE theme could not play. Expected ./assets/audio/raye-theme.mp3:", error);
+  });
+
+  if (music) {
+    const outgoing = music;
+    const initialVolume = outgoing.volume;
+    const fadeStarted = performance.now();
+    const fadeDuration = 1900;
+    const fade = () => {
+      const progress = Math.min(1, (performance.now() - fadeStarted) / fadeDuration);
+      outgoing.volume = initialVolume * (1 - progress);
+      if (progress < 1) {
+        window.setTimeout(fade, 35);
+      } else {
+        outgoing.pause();
+        outgoing.currentTime = 0;
+      }
+    };
+    fade();
+  }
+
+  introScreen.classList.add("leaving");
+  titleScreen.hidden = false;
+  window.requestAnimationFrame(() => titleScreen.classList.add("visible"));
+  titleTransitionAt = clock.getElapsedTime();
+  titleTransitionStarted = true;
+  window.setTimeout(() => {
+    introScreen.hidden = true;
+  }, 1100);
 });
 
 window.addEventListener("pagehide", () => {
@@ -242,12 +293,28 @@ function render() {
   const t = clock.getElapsedTime();
 
   // Continuous, slow prism animation: a gentle turn and subtle vertical drift.
+  const titleElapsed = titleTransitionStarted ? Math.max(0, t - titleTransitionAt) : 0;
+  const zoomProgress = titleTransitionStarted ? Math.min(1, titleElapsed / 1.45) : 0;
+  const easedZoom = 1 - Math.pow(1 - zoomProgress, 3);
+
   prism.rotation.y = Math.sin(t * 0.22) * 0.22 + t * 0.035;
   prism.rotation.x = Math.sin(t * 0.17) * 0.045;
-  prism.position.y = -0.12 + Math.sin(t * 0.48) * 0.055;
+  const introY = -0.12 + Math.sin(t * 0.48) * 0.055;
+  prism.scale.setScalar(1 - easedZoom * 0.53);
+  prism.position.y = introY + easedZoom * 1.22;
   camera.position.x = 0.15 + Math.sin(t * 0.095) * 0.08;
   camera.position.y = 0.22 + Math.sin(t * 0.13) * 0.035;
   camera.lookAt(0, 0, 0);
+
+  if (titleTransitionStarted && gameLogo) {
+    const colourIndex = Math.floor((t - titleTransitionAt) / 1.05) % prismColours.length;
+    const colour = prismColours[Math.max(0, colourIndex)];
+    const colourHex = prismColourHex[Math.max(0, colourIndex)];
+    lowerLight.color.setHex(colour);
+    rimLight.color.setHex(colour);
+    keyLight.color.setHex(colour);
+    gameLogo.style.setProperty("--prism-colour", colourHex);
+  }
 
   renderer.render(scene, camera);
   requestAnimationFrame(render);
