@@ -47,6 +47,23 @@
         <span class="logo-main">PRISM</span>
         <span class="logo-subtitle">THE REFRACTION</span>
       </div>
+      <nav class="title-menu" id="title-menu" aria-label="Main menu">
+        <button class="menu-button" id="new-game-button" type="button">NEW GAME</button>
+        <button class="menu-button" id="continue-button" type="button" disabled>CONTINUE</button>
+        <button class="menu-button" id="settings-button" type="button">SETTINGS</button>
+      </nav>
+      <section class="settings-panel" id="settings-panel" hidden aria-label="Settings">
+        <h2 id="settings-heading">SETTINGS</h2>
+        <label class="setting-row" for="music-volume">
+          <span id="music-volume-label">MUSIC VOLUME</span>
+          <input id="music-volume" type="range" min="0" max="100" value="100">
+        </label>
+        <button class="menu-button settings-close" id="settings-close" type="button">BACK</button>
+      </section>
+      <section class="new-game-panel" id="new-game-panel" hidden aria-live="polite">
+        <p id="new-game-message">The story is being prepared.</p>
+        <button class="menu-button" id="return-menu-button" type="button">BACK TO TITLE</button>
+      </section>
     </section>
 
     <div class="audio-credit" aria-hidden="true">PRISM: THE REFRACTION</div>
