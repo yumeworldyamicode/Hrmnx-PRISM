@@ -128,3 +128,22 @@ button { font: inherit; }
   opacity: 0 !important;
   visibility: hidden;
 }
+
+
+/* The title lettering and controls enter as one calm composition. The
+   prism's internal mirror images are delayed in the renderer until afterward. */
+.title-menu, .settings-panel, .new-game-panel {
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 1.45s ease, transform 1.45s cubic-bezier(.2,.72,.2,1);
+}
+.title-screen.visible .title-menu,
+.title-screen.visible .settings-panel:not([hidden]),
+.title-screen.visible .new-game-panel:not([hidden]) {
+  opacity: 1;
+  transform: translateY(0);
+}
+#game-shell.title-active .game-logo {
+  opacity: 0 !important;
+  visibility: hidden;
+}
