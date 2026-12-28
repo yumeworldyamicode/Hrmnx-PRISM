@@ -192,3 +192,11 @@ button { font: inherit; }
   opacity: 1;
   transform: none;
 }
+
+#game-shell.title-active .game-logo {
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+.title-screen:not(.visible) .game-logo {
+  opacity: 0 !important;
+}
