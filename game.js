@@ -668,6 +668,64 @@ function buildChurch() {
     const mote=new THREE.Mesh(new THREE.SphereGeometry(.012+rand()*.018,6,5),dustMat);
     mote.position.set((rand()-.5)*8,.4+rand()*5,-19+rand()*24);church.add(mote);
   }
+  // Monumental sanctuary arch: layered pointed profiles, clustered shafts and
+  // carved imposts, following the reference model's heavier Gothic silhouette.
+  const sanctuaryStone = new THREE.MeshStandardMaterial({color:0x625a54,map:stoneMap,roughness:.96,normalMap:stoneMap.userData.normalMap,normalScale:new THREE.Vector2(.7,.7)});
+  const sanctuaryTrim = new THREE.MeshStandardMaterial({color:0x3c3532,map:stoneMap,roughness:.88});
+  const archCurve = (halfWidth, springY, crownY, z, radius, material) => {
+    const points=[];
+    for(let i=0;i<=32;i++){
+      const t=i/32, x=-halfWidth+2*halfWidth*t;
+      const y=springY+(crownY-springY)*(1-Math.abs(2*t-1));
+      points.push(new THREE.Vector3(x,y,z));
+    }
+    const mesh=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),64,radius,12,false),material);
+    mesh.castShadow=true;mesh.receiveShadow=true;church.add(mesh);
+  };
+  for(const [w,r,z,mat] of [[3.25,.2,-21.95,sanctuaryStone],[3.02,.105,-21.72,sanctuaryTrim],[2.78,.065,-21.5,archStone]]){
+    archCurve(w,2.1,6.35,z,r,mat);
+  }
+  // Paired clustered shafts make the arch read as built masonry, not a tube.
+  for(const x of [-3.22,-2.92,2.92,3.22]){
+    const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.115,.16,4.2,12),sanctuaryStone);
+    shaft.position.set(x,4.15,-21.75);shaft.castShadow=true;church.add(shaft);
+    for(const y of [2.12,6.18]){
+      const collar=new THREE.Mesh(new THREE.CylinderGeometry(.23,.2,.2,12),sanctuaryTrim);
+      collar.position.set(x,y,-21.75);church.add(collar);
+    }
+    const base=new THREE.Mesh(new THREE.BoxGeometry(.52,.22,.52),sanctuaryStone);
+    base.position.set(x,2.12,-21.75);church.add(base);
+  }
+  // Small carved quatrefoil bosses at the spring points of the sanctuary arch.
+  for(const x of [-3.18,3.18]){
+    const boss=new THREE.Mesh(new THREE.SphereGeometry(.19,16,12),sanctuaryTrim);
+    boss.scale.set(1,.72,.48);boss.position.set(x,6.12,-21.98);church.add(boss);
+    for(let k=0;k<4;k++){
+      const bead=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),brass);
+      const a=k*Math.PI/2;bead.position.set(x+Math.cos(a)*.17,6.12+Math.sin(a)*.17,-22.08);church.add(bead);
+    }
+  }
+  // Timber entrance doors: recessed double leaves, framed panels, iron straps,
+  // and a pointed stone surround at the rear of the nave.
+  const doorWood=new THREE.MeshStandardMaterial({color:0x38251c,map:woodMap,roughness:.86,normalMap:woodMap.userData.normalMap,normalScale:new THREE.Vector2(.35,1)});
+  const iron=new THREE.MeshStandardMaterial({color:0x292827,metalness:.72,roughness:.52});
+  addBox(4.2,5.25,.28,0,2.62,6.35,sanctuaryStone);
+  addBox(3.55,4.72,.13,0,2.62,6.16,doorWood);
+  for(const side of [-1,1]){
+    addBox(1.7,4.48,.055,side*.88,2.62,6.055,doorWood);
+    for(const y of [1.35,2.55,3.75]){
+      const panel=new THREE.Mesh(new THREE.BoxGeometry(1.28,.82,.07),sanctuaryTrim);
+      panel.position.set(side*.88,y,6.015);church.add(panel);
+      const inset=new THREE.Mesh(new THREE.BoxGeometry(1.12,.66,.08),doorWood);
+      inset.position.set(side*.88,y,5.97);church.add(inset);
+    }
+    for(const y of [.8,4.4]){
+      const strap=new THREE.Mesh(new THREE.BoxGeometry(1.48,.075,.045),iron);
+      strap.position.set(side*.88,y,5.91);church.add(strap);
+    }
+    const handle=new THREE.Mesh(new THREE.TorusGeometry(.105,.025,8,16),brass);
+    handle.position.set(side*.2,2.62,5.88);church.add(handle);
+  }
   church.traverse(o=>{ if(o.isMesh){o.castShadow=true;o.receiveShadow=true;} });
   scene.add(church);church.visible=false;
 }
@@ -680,7 +738,43 @@ function startChapterOne() {
   document.querySelector("#game-shell").classList.remove("title-active");
   prism.visible = false;
   switchToPyreClassical();
-  if (!church) buildChurch();
+  if (church) {
+    revealChapterOne();
+    return;
+  }
+  showModelLoading();
+  window.requestAnimationFrame(() => window.setTimeout(() => {
+    try {
+      buildChurch();
+      updateModelLoading(100, language === "ko" ? "장면 준비 완료" : "Scene ready");
+      window.setTimeout(() => {
+        hideModelLoading();
+        revealChapterOne();
+      }, 260);
+    } catch (error) {
+      console.error("Church model loading failed:", error);
+      updateModelLoading(0, language === "ko" ? "모델을 불러오지 못했습니다" : "Could not load the scene");
+    }
+  }, 80));
+}
+
+function showModelLoading() {
+  const panel=document.querySelector("#model-loading");
+  panel.hidden=false;
+  updateModelLoading(12,language==="ko"?"건축 구조 준비 중":"Preparing architecture");
+  window.setTimeout(()=>updateModelLoading(38,language==="ko"?"스테인드글라스 구성 중":"Building stained glass"),120);
+  window.setTimeout(()=>updateModelLoading(68,language==="ko"?"목재와 장식 불러오는 중":"Loading timber and details"),260);
+}
+function updateModelLoading(value,label) {
+  const bar=document.querySelector("#loading-progress");
+  const caption=document.querySelector("#loading-caption");
+  if(bar) bar.style.width=value+"%";
+  if(caption) caption.textContent=label;
+}
+function hideModelLoading() {
+  document.querySelector("#model-loading").hidden=true;
+}
+function revealChapterOne() {
   church.visible = true;
   chapterOneActive = true;
   chapterOneLine = -1;
