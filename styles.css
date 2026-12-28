@@ -120,3 +120,11 @@ button { font: inherit; }
   .title-menu { margin-top: 30px; gap: 9px; }
   .menu-button { min-height: 40px; }
 }
+
+
+/* The title lettering is rendered inside the 3D scene so the prism can
+   refract it. Keep the former DOM lettering from appearing underneath it. */
+#game-shell.title-active .game-logo {
+  opacity: 0 !important;
+  visibility: hidden;
+}
