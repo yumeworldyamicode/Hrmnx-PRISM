@@ -208,35 +208,101 @@ const chapterOneLines = {
   ko: ["이... 교회...", "리프랙션이 가까워. 우리 모두 무너지고 말 거야."]
 };
 
-function makeSurfaceTexture(base, seed, scale = 1) {
+function makeSurfaceTexture(base, seed, scale = 1, finish = "stone") {
+  const size = 1024;
   const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 512;
-  const ctx = canvas.getContext("2d");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
   ctx.fillStyle = base;
-  ctx.fillRect(0,0,512,512);
+  ctx.fillRect(0,0,size,size);
   let state = seed >>> 0;
-  const random = () => {
-    state = (state * 1664525 + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
-  for (let i=0;i<18000;i++) {
-    const v = Math.floor(random()*55);
-    ctx.fillStyle = random() > .5 ? `rgba(255,255,255,${v/500})` : `rgba(0,0,0,${v/430})`;
-    const size = 1 + random()*4;
-    ctx.fillRect(random()*512,random()*512,size,size);
+  const random = () => { state = (state * 1664525 + 1013904223) >>> 0; return state / 4294967296; };
+
+  // Multi-scale mineral grain / timber fibres rather than uniform pixel noise.
+  for (let layer=0; layer<4; layer++) {
+    const count = finish === "wood" ? 1500 : 5200;
+    for (let i=0;i<count;i++) {
+      const alpha = .012 + random()*.055;
+      const light = random() > .52;
+      ctx.fillStyle = light ? `rgba(238,229,211,${alpha})` : `rgba(13,12,11,${alpha})`;
+      if (finish === "wood") {
+        const x=random()*size, y=random()*size;
+        ctx.fillRect(x,y, 4+random()*70, .5+random()*2.2);
+      } else {
+        const s = 1 + random() * (layer===0 ? 2 : 8);
+        ctx.fillRect(random()*size,random()*size,s,s);
+      }
+    }
   }
-  for (let i=0;i<90;i++) {
-    ctx.strokeStyle = `rgba(20,18,17,${.025+random()*.045})`;
-    ctx.lineWidth = 1+random()*2;
-    ctx.beginPath();
-    const x=random()*512,y=random()*512;
-    ctx.moveTo(x,y); ctx.lineTo(x+(random()-.5)*95,y+(random()-.5)*95); ctx.stroke();
+  // Fine, branching hairline fractures in the stone; long directional grain in timber.
+  if (finish !== "wood") {
+    for(let i=0;i<190;i++) {
+      let x=random()*size, y=random()*size;
+      ctx.strokeStyle=`rgba(27,24,21,${.035+random()*.075})`;
+      ctx.lineWidth=.5+random()*1.7;
+      ctx.beginPath();ctx.moveTo(x,y);
+      for(let j=0;j<3+Math.floor(random()*6);j++){
+        x+=(random()-.5)*38;y+=(random()-.5)*25;ctx.lineTo(x,y);
+      }
+      ctx.stroke();
+    }
+    // Subtle cloudy deposits prevent the stone from reading as a flat tiled pattern.
+    for(let i=0;i<70;i++){
+      const radius=18+random()*95;
+      const g=ctx.createRadialGradient(random()*size,random()*size,0,random()*size,random()*size,radius);
+      g.addColorStop(0,`rgba(214,205,190,${.025+random()*.035})`);
+      g.addColorStop(1,"rgba(214,205,190,0)");
+      ctx.fillStyle=g;ctx.fillRect(0,0,size,size);
+    }
   }
   const texture = new THREE.CanvasTexture(canvas);
-  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
   texture.repeat.set(scale,scale);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(),8);
+  texture.colorSpace=THREE.SRGBColorSpace;
+  texture.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),12);
+
+  // Derive a separate height field and tangent-space normal map from the same
+  // surface pattern, so grazing light catches pores, grain and worn edges.
+  const pixels=ctx.getImageData(0,0,size,size).data;
+  const heightCanvas=document.createElement("canvas");
+  heightCanvas.width=heightCanvas.height=size;
+  const hctx=heightCanvas.getContext("2d");
+  const heightImage=hctx.createImageData(size,size);
+  const heightAt=(x,y)=>{
+    const i=((Math.max(0,Math.min(size-1,y))*size)+Math.max(0,Math.min(size-1,x)))*4;
+    return (pixels[i]+pixels[i+1]+pixels[i+2])/765;
+  };
+  for(let y=0;y<size;y++) for(let x=0;x<size;x++){
+    const dx=heightAt(x+1,y)-heightAt(x-1,y);
+    const dy=heightAt(x,y+1)-heightAt(x,y-1);
+    const nx=-dx*5, ny=-dy*5, nz=1;
+    const length=Math.hypot(nx,ny,nz);
+    const i=(y*size+x)*4;
+    heightImage.data[i]=Math.round((nx/length*.5+.5)*255);
+    heightImage.data[i+1]=Math.round((ny/length*.5+.5)*255);
+    heightImage.data[i+2]=Math.round((nz/length*.5+.5)*255);
+    heightImage.data[i+3]=255;
+  }
+  hctx.putImageData(heightImage,0,0);
+  const normal=new THREE.CanvasTexture(heightCanvas);
+  normal.wrapS=normal.wrapT=THREE.RepeatWrapping;
+  normal.repeat.set(scale,scale);
+  normal.anisotropy=texture.anisotropy;
+  const roughCanvas=document.createElement("canvas");
+  roughCanvas.width=roughCanvas.height=size;
+  const rctx=roughCanvas.getContext("2d");
+  rctx.fillStyle=finish==="wood"?"#bcbcbc":"#e8e8e8";
+  rctx.fillRect(0,0,size,size);
+  for(let i=0;i<9000;i++){
+    const v=Math.floor(random()*55);
+    rctx.fillStyle=`rgba(${v},${v},${v},.18)`;
+    rctx.fillRect(random()*size,random()*size,1+random()*5,1+random()*5);
+  }
+  const roughness=new THREE.CanvasTexture(roughCanvas);
+  roughness.wrapS=roughness.wrapT=THREE.RepeatWrapping;
+  roughness.repeat.set(scale,scale);
+  texture.userData.normalMap=normal;
+  texture.userData.roughnessMap=roughness;
   return texture;
 }
 
@@ -245,9 +311,9 @@ function buildChurch() {
   const stoneMap = makeSurfaceTexture("#77716a", 19, 2.5);
   const floorMap = makeSurfaceTexture("#343238", 31, 3.2);
   const woodMap = makeSurfaceTexture("#493328", 47, 2);
-  const stone = new THREE.MeshStandardMaterial({ map: stoneMap, color: 0xc3b9a9, roughness: .92, bumpMap: stoneMap, bumpScale: .055 });
-  const darkStone = new THREE.MeshStandardMaterial({ map: floorMap, color: 0xaaa5a4, roughness: .96, bumpMap: floorMap, bumpScale: .08 });
-  const wood = new THREE.MeshStandardMaterial({ map: woodMap, color: 0xb18a69, roughness: .72, bumpMap: woodMap, bumpScale: .035 });
+  const stone = new THREE.MeshStandardMaterial({ map: stoneMap, color: 0xc3b9a9, roughness: .94, roughnessMap: stoneMap.userData.roughnessMap, normalMap: stoneMap.userData.normalMap, normalScale: new THREE.Vector2(.65,.65), bumpMap: stoneMap, bumpScale: .025 });
+  const darkStone = new THREE.MeshStandardMaterial({ map: floorMap, color: 0xaaa5a4, roughness: .9, roughnessMap: floorMap.userData.roughnessMap, normalMap: floorMap.userData.normalMap, normalScale: new THREE.Vector2(.8,.8), bumpMap: floorMap, bumpScale: .035 });
+  const wood = new THREE.MeshStandardMaterial({ map: woodMap, color: 0xb18a69, roughness: .78, roughnessMap: woodMap.userData.roughnessMap, normalMap: woodMap.userData.normalMap, normalScale: new THREE.Vector2(.45,.9), bumpMap: woodMap, bumpScale: .018 });
   const trim = new THREE.MeshStandardMaterial({ color:0x3c3431, roughness:.88 });
   const glassMats = [
     new THREE.MeshPhysicalMaterial({color:0x8e3542, roughness:.22, metalness:.08, transmission:.12, emissive:0x351016, emissiveIntensity:.3}),
@@ -318,7 +384,7 @@ function buildChurch() {
   const ambient=new THREE.AmbientLight(0x9ca5c0,.42);church.add(ambient);
   // Replace the crude flat ceiling silhouette with a deep Gothic rib vault.
   // Each bay is built from curved masonry ribs rather than flat rectangular beams.
-  const archStone = new THREE.MeshStandardMaterial({ color: 0x77716b, roughness: .94, bumpMap: stoneMap, bumpScale: .035 });
+  const archStone = new THREE.MeshStandardMaterial({ color: 0x77716b, roughness: .94, map: stoneMap, roughnessMap: stoneMap.userData.roughnessMap, normalMap: stoneMap.userData.normalMap, normalScale: new THREE.Vector2(.55,.55) });
   const moulding = new THREE.MeshStandardMaterial({ color: 0x514b47, roughness: .82 });
   const makeRib = (points, radius, material) => {
     const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
@@ -358,7 +424,7 @@ function buildChurch() {
     makeRib([[xx,5.95,z-.78],[xx,6.25,z-.48],[xx,6.43,z],[xx,6.25,z+.48],[xx,5.95,z+.78]],.045,moulding);
   }
   // Individual floor slabs with bevelled edges and irregular seams.
-  const slabMat = new THREE.MeshStandardMaterial({ color:0x817b75, map:floorMap, roughness:.88, bumpMap:floorMap, bumpScale:.11 });
+  const slabMat = new THREE.MeshStandardMaterial({ color:0x817b75, map:floorMap, roughness:.9, roughnessMap:floorMap.userData.roughnessMap, normalMap:floorMap.userData.normalMap, normalScale:new THREE.Vector2(.9,.9), bumpMap:floorMap, bumpScale:.025 });
   for (let row=0;row<14;row++) for(let col=0;col<5;col++) {
     const x=(col-2)*2.35, z=4.5-row*2.05;
     const slab=new THREE.Mesh(new THREE.BoxGeometry(2.28,.07,1.98),slabMat);
