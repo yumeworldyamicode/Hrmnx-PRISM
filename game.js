@@ -421,23 +421,81 @@ function buildChurch() {
     for(const dz of [-.5,0,.5]) addBox(.035,3.32,.035,x+(x<0?.075:-.075),4.7,z+dz,trim);
     for(const y of [3.65,4.7,5.75]) addBox(.035,.035,1.5,x+(x<0?.075:-.075),y,z,trim);
   }
-  // Pews with individual legs, backrests, and worn timber surfaces.
-  for(let z=4;z>=-11;z-=2.2){
-    for(const x of [-3.35,3.35]){
-      addBox(2.5,.18,.72,x,1.05,z,wood);
-      addBox(2.5,.92,.16,x,1.5,z-.28,wood);
-      for(const dx of [-1.05,1.05]){
-        addBox(.16,.95,.58,x+dx,.52,z,wood);
-        addBox(.18,.16,.78,x+dx,.12,z,wood);
+  // Sculpted timber pews: bevelled seat boards, shaped backrests, turned supports and carved end panels.
+  const pewEdge = new THREE.MeshStandardMaterial({color:0x2d1d16,map:woodMap,roughness:.72,normalMap:woodMap.userData.normalMap});
+  function roundedBoard(w,h,d,r,mat){
+    const s=new THREE.Shape();
+    s.moveTo(-w/2+r,-h/2);s.lineTo(w/2-r,-h/2);s.quadraticCurveTo(w/2,-h/2,w/2,-h/2+r);
+    s.lineTo(w/2,h/2-r);s.quadraticCurveTo(w/2,h/2,w/2-r,h/2);
+    s.lineTo(-w/2+r,h/2);s.quadraticCurveTo(-w/2,h/2,-w/2,h/2-r);
+    s.lineTo(-w/2,-h/2+r);s.quadraticCurveTo(-w/2,-h/2,-w/2+r,-h/2);
+    const g=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.035,bevelThickness:.025,curveSegments:8});
+    g.computeVertexNormals();return new THREE.Mesh(g,mat);
+  }
+  function turnedPost(x,y,z,height=.92){
+    const profile=[[.0,.0],[.12,.03],[.14,.1],[.095,.17],[.085,.25],[.13,.32],[.11,.39],[.085,.48],[.09,.58],[.14,.66],[.12,.73],[.085,.82],[.1,.9],[.13,.95],[.0,1]];
+    const points=profile.map(([rad,t])=>new THREE.Vector2(rad,t*height));
+    const mesh=new THREE.Mesh(new THREE.LatheGeometry(points,16),pewEdge);
+    mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;church.add(mesh);return mesh;
+  }
+  for(let z=4;z>=-11;z-=2.2) for(const x of [-3.35,3.35]){
+    const seat=roundedBoard(2.55,.18,.78,.09,wood);
+    seat.position.set(x-1.275,1.03,z-.39);seat.castShadow=true;seat.receiveShadow=true;church.add(seat);
+    // Gently swept backrest with a curved shoulder and shaped upper crest.
+    const backShape=new THREE.Shape();
+    backShape.moveTo(-1.27,0);backShape.lineTo(1.27,0);backShape.lineTo(1.27,.68);
+    backShape.quadraticCurveTo(1.18,.92,.92,.94);backShape.quadraticCurveTo(0,1.02,-.92,.94);
+    backShape.quadraticCurveTo(-1.18,.92,-1.27,.68);backShape.closePath();
+    const backGeo=new THREE.ExtrudeGeometry(backShape,{depth:.13,bevelEnabled:true,bevelSegments:4,bevelSize:.035,bevelThickness:.025,curveSegments:12});
+    const back=new THREE.Mesh(backGeo,wood);back.position.set(x,1.22,z-.38);back.castShadow=true;back.receiveShadow=true;church.add(back);
+    // Raised central crest panel and recessed-looking vertical carved fields.
+    const inset=roundedBoard(1.72,.59,.035,.16,pewEdge);
+    inset.position.set(x-.86,1.42,z-.425);church.add(inset);
+    for(const dx of [-.78,-.39,0,.39,.78]){
+      const flute=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.54,8),pewEdge);
+      flute.position.set(x+dx,1.55,z-.46);church.add(flute);
+    }
+    for(const dx of [-1.12,1.12]){
+      turnedPost(x+dx,.12,z-.04,.98);
+      const foot=new THREE.Mesh(new THREE.CylinderGeometry(.13,.18,.13,12),pewEdge);
+      foot.position.set(x+dx,.1,z);church.add(foot);
+    }
+    // Carved scroll-shaped end cheeks, modelled as continuous rounded curves.
+    for(const dx of [-1.25,1.25]){
+      const pts=[];
+      for(let k=0;k<=24;k++){
+        const t=k/24,a=t*Math.PI*2;
+        const rad=.22*(1-.45*t);
+        pts.push(new THREE.Vector3(x+dx+Math.cos(a)*rad,1.18+t*.43,z-.42+Math.sin(a)*.045));
       }
+      const scroll=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),48,.025,8,false),pewEdge);
+      scroll.castShadow=true;church.add(scroll);
+      const cap=new THREE.Mesh(new THREE.SphereGeometry(.11,16,12),wood);
+      cap.position.set(x+dx,2.1,z-.38);cap.scale.set(1,.7,1);church.add(cap);
     }
   }
-  // Sanctuary, altar, candles and a restrained brass cross.
-  addBox(3.1,.22,1.35,0,1.43,-20.4,trim);
-  addBox(2.8,1.15,1.1,0,.8,-20.4,stone);
-  addBox(2.9,.12,1.2,0,1.4,-20.4,trim);
-  addBox(.22,2.1,.22,0,2.55,-21.5,trim);
-  addBox(1.25,.22,.22,0,2.85,-21.5,trim);
+  // Sculpted altar: chamfered mensa, recessed Gothic panels and a stepped stone plinth.
+  const altarBody=roundedBoard(2.72,1.12,1.02,.12,stone);
+  altarBody.position.set(-1.36,.34,-20.91);altarBody.castShadow=true;altarBody.receiveShadow=true;church.add(altarBody);
+  const altarTop=roundedBoard(3.08,.18,1.32,.1,pewEdge);
+  altarTop.position.set(-1.54,1.42,-21.06);altarTop.castShadow=true;church.add(altarTop);
+  for(let x=-.94;x<=.95;x+=.63){
+    const panel=new THREE.Mesh(new THREE.BoxGeometry(.48,.68,.035),moulding);
+    panel.position.set(x,.82,-19.865);church.add(panel);
+    const insetPanel=new THREE.Mesh(new THREE.BoxGeometry(.39,.58,.045),stone);
+    insetPanel.position.set(x,.82,-19.84);church.add(insetPanel);
+    // Small pointed arch motif on each altar panel.
+    const curve=new THREE.QuadraticBezierCurve3(new THREE.Vector3(x-.18,1.0,-19.8),new THREE.Vector3(x,.1+1.18,-19.8),new THREE.Vector3(x+.18,1.0,-19.8));
+    const arch=new THREE.Mesh(new THREE.TubeGeometry(curve,16,.018,6,false),brass);
+    church.add(arch);
+  }
+  // Carved altar-foot mouldings and a slender metal processional cross.
+  addBox(2.95,.12,1.18,0,.38,-20.4,pewEdge);
+  const crossMat=new THREE.MeshStandardMaterial({color:0x8e7547,metalness:.78,roughness:.24});
+  const crossStem=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,2.15,12),crossMat);
+  crossStem.position.set(0,2.58,-21.56);church.add(crossStem);
+  const crossBar=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,1.22,12),crossMat);
+  crossBar.rotation.z=Math.PI/2;crossBar.position.set(0,2.87,-21.56);church.add(crossBar);
   const candleMat=new THREE.MeshStandardMaterial({color:0xe1d6b7,roughness:.8,emissive:0x392d1a,emissiveIntensity:.15});
   for(const x of [-1.1,1.1]){
     const candle=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,.38,12),candleMat);
