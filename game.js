@@ -53,6 +53,10 @@ let chapterOneLine = -1;
 let church = null;
 let cutsceneStartedAt = 0;
 let cutsceneVoice = null;
+let pyreClassicalTheme = null;
+let chapterTypingPosition = 0;
+let chapterTypingText = "";
+let chapterTypingLastSound = 0;
 
 function stopVoice() {
   if (!currentVoice) return;
@@ -204,61 +208,116 @@ const chapterOneLines = {
   ko: ["이... 교회...", "리프랙션이 가까워. 우리 모두 무너지고 말 거야."]
 };
 
-function buildChurch() {
-  church = new THREE.Group();
-  const stone = new THREE.MeshStandardMaterial({ color: 0x77716b, roughness: 0.94 });
-  const darkStone = new THREE.MeshStandardMaterial({ color: 0x29272a, roughness: 1 });
-  const wood = new THREE.MeshStandardMaterial({ color: 0x34251f, roughness: 0.86 });
-  const glassMats = [0x6b3840, 0x344c65, 0x8a7448, 0x52634e].map(c =>
-    new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.18, roughness: 0.7 })
-  );
-  const addBox = (w,h,d,x,y,z,mat) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
-    m.position.set(x,y,z); church.add(m); return m;
+function makeSurfaceTexture(base, seed, scale = 1) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 512;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = base;
+  ctx.fillRect(0,0,512,512);
+  let state = seed >>> 0;
+  const random = () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
   };
-  // Long, empty stone nave and raised sanctuary.
-  addBox(13,0.35,30,0,-0.2,-8, darkStone);
-  addBox(13,0.45,5,0,0.18,-19, stone);
-  addBox(12,0.35,4,0,0.12,6, stone);
-  addBox(0.5,8,30,-6.25,3.8,-8,stone);
-  addBox(0.5,8,30,6.25,3.8,-8,stone);
-  addBox(13,0.5,30,0,8,-8,darkStone);
-  // High pointed-feeling ceiling ribs, repeated down the nave.
-  for (let z=4; z>=-20; z-=4) {
-    const ribMat = new THREE.MeshStandardMaterial({color:0x49444a, roughness:0.9});
-    const left = new THREE.Mesh(new THREE.BoxGeometry(0.22,7.8,0.22),ribMat);
-    left.position.set(-5.4,4,z); left.rotation.z=-0.68; church.add(left);
-    const right = left.clone(); right.position.x=5.4; right.rotation.z=0.68; church.add(right);
-    addBox(11,0.18,0.22,0,7.65,z,ribMat);
+  for (let i=0;i<18000;i++) {
+    const v = Math.floor(random()*55);
+    ctx.fillStyle = random() > .5 ? `rgba(255,255,255,${v/500})` : `rgba(0,0,0,${v/430})`;
+    const size = 1 + random()*4;
+    ctx.fillRect(random()*512,random()*512,size,size);
   }
-  // Stained-glass windows along both sides.
-  for (let z=2, i=0; z>=-18; z-=5, i++) {
-    for (const x of [-5.96,5.96]) {
-      addBox(0.08,3.2,1.65,x,4.7,z,glassMats[i%glassMats.length]);
-      addBox(0.12,3.45,0.12,x,4.7,z,stone);
-      addBox(0.12,0.12,1.8,x,4.7,z,stone);
-    }
+  for (let i=0;i<90;i++) {
+    ctx.strokeStyle = `rgba(20,18,17,${.025+random()*.045})`;
+    ctx.lineWidth = 1+random()*2;
+    ctx.beginPath();
+    const x=random()*512,y=random()*512;
+    ctx.moveTo(x,y); ctx.lineTo(x+(random()-.5)*95,y+(random()-.5)*95); ctx.stroke();
   }
-  // Empty wooden pews, leaving a clear central aisle.
-  for (let z=4; z>=-11; z-=2.2) {
-    for (const x of [-3.35,3.35]) {
-      addBox(2.5,0.18,0.65,x,1.05,z,wood);
-      addBox(2.5,0.9,0.16,x,1.48,z-0.25,wood);
-      for (const dx of [-1.05,1.05]) addBox(0.16,0.95,0.5,x+dx,0.52,z,wood);
-    }
-  }
-  // Altar and a simple cross at the far end. No people or figures.
-  addBox(2.8,1.15,1.1,0,0.8,-20.4,stone);
-  addBox(0.22,2.1,0.22,0,2.55,-21.5,darkStone);
-  addBox(1.25,0.22,0.22,0,2.85,-21.5,darkStone);
-  const warm = new THREE.PointLight(0xc5a77c, 1.2, 12);
-  warm.position.set(0,4,-18); church.add(warm);
-  const ambient = new THREE.AmbientLight(0x9ca5c0,0.42);
-  church.add(ambient);
-  scene.add(church);
-  church.visible = false;
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(scale,scale);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(),8);
+  return texture;
 }
 
+function buildChurch() {
+  church = new THREE.Group();
+  const stoneMap = makeSurfaceTexture("#77716a", 19, 2.5);
+  const floorMap = makeSurfaceTexture("#343238", 31, 3.2);
+  const woodMap = makeSurfaceTexture("#493328", 47, 2);
+  const stone = new THREE.MeshStandardMaterial({ map: stoneMap, color: 0xc3b9a9, roughness: .92, bumpMap: stoneMap, bumpScale: .055 });
+  const darkStone = new THREE.MeshStandardMaterial({ map: floorMap, color: 0xaaa5a4, roughness: .96, bumpMap: floorMap, bumpScale: .08 });
+  const wood = new THREE.MeshStandardMaterial({ map: woodMap, color: 0xb18a69, roughness: .72, bumpMap: woodMap, bumpScale: .035 });
+  const trim = new THREE.MeshStandardMaterial({ color:0x3c3431, roughness:.88 });
+  const glassMats = [
+    new THREE.MeshPhysicalMaterial({color:0x8e3542, roughness:.22, metalness:.08, transmission:.12, emissive:0x351016, emissiveIntensity:.3}),
+    new THREE.MeshPhysicalMaterial({color:0x385d82, roughness:.2, metalness:.08, transmission:.12, emissive:0x10243b, emissiveIntensity:.3}),
+    new THREE.MeshPhysicalMaterial({color:0xb08a45, roughness:.22, metalness:.08, transmission:.1, emissive:0x3b2b0d, emissiveIntensity:.25}),
+    new THREE.MeshPhysicalMaterial({color:0x527451, roughness:.22, metalness:.08, transmission:.1, emissive:0x172b18, emissiveIntensity:.25})
+  ];
+  const addBox = (w,h,d,x,y,z,mat) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+    m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true; church.add(m); return m;
+  };
+  // Broad stone nave, tiled floor, and heavy masonry walls.
+  addBox(13,.38,30,0,-.2,-8,darkStone);
+  addBox(13,.12,30,0,.03,-8,trim);
+  for(let x=-5.4;x<=5.4;x+=1.8) for(let z=-22;z<=5;z+=2.2)
+    addBox(1.72,.035,2.12,x,.015,z,darkStone);
+  addBox(13,.45,5,0,.18,-19,stone);
+  addBox(12,.35,4,0,.12,6,stone);
+  addBox(.72,8.5,30,-6.25,3.8,-8,stone);
+  addBox(.72,8.5,30,6.25,3.8,-8,stone);
+  addBox(13,.7,30,0,8,-8,darkStone);
+  // Repeated vault ribs, pilasters, and moulded capitals.
+  for(let z=4;z>=-20;z-=4){
+    const ribMat=new THREE.MeshStandardMaterial({color:0x554d49,roughness:.88});
+    const left=new THREE.Mesh(new THREE.BoxGeometry(.32,8,.32),ribMat);
+    left.position.set(-5.4,4,z);left.rotation.z=-.68;left.castShadow=true;church.add(left);
+    const right=left.clone();right.position.x=5.4;right.rotation.z=.68;church.add(right);
+    addBox(.9,.28,.8,-5.45,7.45,z,trim); addBox(.9,.28,.8,5.45,7.45,z,trim);
+    addBox(11,.22,.32,0,7.72,z,ribMat);
+  }
+  // Tall lancet-like stained glass panels with dark lead divisions.
+  for(let z=2,i=0;z>=-18;z-=5,i++){
+    for(const x of [-5.86,5.86]){
+      addBox(.1,3.4,1.55,x,4.7,z,glassMats[i%glassMats.length]);
+      addBox(.14,3.65,.1,x,4.7,z,trim);
+      addBox(.14,.1,1.7,x,4.7,z,trim);
+      addBox(.14,.1,1.7,x,3.85,z,trim);
+      addBox(.14,.1,1.7,x,5.55,z,trim);
+      addBox(.14,3.4,.09,x,4.7,z-.5,trim);
+      addBox(.14,3.4,.09,x,4.7,z+.5,trim);
+    }
+  }
+  // Pews with individual legs, backrests, and worn timber surfaces.
+  for(let z=4;z>=-11;z-=2.2){
+    for(const x of [-3.35,3.35]){
+      addBox(2.5,.18,.72,x,1.05,z,wood);
+      addBox(2.5,.92,.16,x,1.5,z-.28,wood);
+      for(const dx of [-1.05,1.05]){
+        addBox(.16,.95,.58,x+dx,.52,z,wood);
+        addBox(.18,.16,.78,x+dx,.12,z,wood);
+      }
+    }
+  }
+  // Sanctuary, altar, candles and a restrained brass cross.
+  addBox(3.1,.22,1.35,0,1.43,-20.4,trim);
+  addBox(2.8,1.15,1.1,0,.8,-20.4,stone);
+  addBox(2.9,.12,1.2,0,1.4,-20.4,trim);
+  addBox(.22,2.1,.22,0,2.55,-21.5,trim);
+  addBox(1.25,.22,.22,0,2.85,-21.5,trim);
+  const candleMat=new THREE.MeshStandardMaterial({color:0xe1d6b7,roughness:.8,emissive:0x392d1a,emissiveIntensity:.15});
+  for(const x of [-1.1,1.1]){
+    const candle=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,.38,12),candleMat);
+    candle.position.set(x,1.75,-20.35);church.add(candle);
+    const flame=new THREE.PointLight(0xffc98a,.28,3);flame.position.set(x,2.05,-20.35);church.add(flame);
+  }
+  const warm=new THREE.PointLight(0xc5a77c,2.2,18,1.8);warm.position.set(0,4,-18);church.add(warm);
+  const cool=new THREE.PointLight(0x8097c4,1.1,22,1.5);cool.position.set(0,6,-5);church.add(cool);
+  const ambient=new THREE.AmbientLight(0x9ca5c0,.22);church.add(ambient);
+  scene.add(church);church.visible=false;
+}
 function startChapterOne() {
   titleMenu.hidden = true;
   settingsPanel.hidden = true;
@@ -267,6 +326,7 @@ function startChapterOne() {
   titleScreen.hidden = true;
   document.querySelector("#game-shell").classList.remove("title-active");
   prism.visible = false;
+  switchToPyreClassical();
   if (!church) buildChurch();
   church.visible = true;
   chapterOneActive = true;
@@ -287,15 +347,19 @@ function startChapterOne() {
 }
 
 function showChapterOneLine(index) {
+  window.clearTimeout(typingTimer);
   chapterOneLine = index;
   const lines = chapterOneLines[language];
-  passageNode.textContent = lines[index];
+  chapterTypingText = lines[index];
+  chapterTypingPosition = 0;
+  chapterTypingLastSound = 0;
+  passageNode.textContent = "";
   passageNode.lang = language;
   nextButton.textContent = index === lines.length - 1
     ? (language === "ko" ? "계속" : "CONTINUE")
     : (language === "ko" ? "다음" : "NEXT");
   nextButton.hidden = false;
-  nextButton.disabled = false;
+  nextButton.disabled = true;
   if (cutsceneVoice) {
     cutsceneVoice.pause();
     cutsceneVoice.currentTime = 0;
@@ -303,9 +367,60 @@ function showChapterOneLine(index) {
   const lang = language === "ko" ? "ko" : "en";
   cutsceneVoice = new Audio(`./assets/audio/chapter-1/line-0${index+1}-${lang}.mp3`);
   cutsceneVoice.preload = "auto";
-  cutsceneVoice.play().catch(() => {
-    // Voice files are intentionally optional until supplied by the creator.
-  });
+  cutsceneVoice.play().catch(() => {});
+  typeChapterCharacter();
+}
+
+function typeChapterCharacter() {
+  if (!chapterOneActive) return;
+  if (chapterTypingPosition >= chapterTypingText.length) {
+    nextButton.disabled = false;
+    return;
+  }
+  const character = chapterTypingText[chapterTypingPosition++];
+  passageNode.textContent += character;
+  const now = performance.now();
+  if (!/\\s/.test(character) && now - chapterTypingLastSound > 38) {
+    playClick();
+    chapterTypingLastSound = now;
+  }
+  typingTimer = window.setTimeout(typeChapterCharacter, language === "ko" ? 62 : 48);
+}
+
+function switchToPyreClassical() {
+  const outgoing = rayeTheme;
+  const targetVolume = Number(musicVolume.value) / 100;
+  const startPyre = () => {
+    if (pyreClassicalTheme) {
+      pyreClassicalTheme.pause();
+      pyreClassicalTheme.currentTime = 0;
+    }
+    pyreClassicalTheme = new Audio("./assets/audio/pyre-classical-theme.mp3");
+    pyreClassicalTheme.loop = true;
+    pyreClassicalTheme.volume = targetVolume;
+    pyreClassicalTheme.preload = "auto";
+    pyreClassicalTheme.play().catch(() => {
+      console.warn("PYRE classical theme could not play. Expected ./assets/audio/pyre-classical-theme.mp3");
+    });
+  };
+  if (!outgoing || outgoing.paused) {
+    startPyre();
+    return;
+  }
+  const initialVolume = outgoing.volume;
+  const began = performance.now();
+  const duration = 1800;
+  const fade = () => {
+    const progress = Math.min(1, (performance.now() - began) / duration);
+    outgoing.volume = initialVolume * (1 - progress);
+    if (progress < 1) window.setTimeout(fade, 30);
+    else {
+      outgoing.pause();
+      outgoing.currentTime = 0;
+      startPyre();
+    }
+  };
+  fade();
 }
 
 function advanceChapterOne() {
@@ -313,6 +428,7 @@ function advanceChapterOne() {
     showChapterOneLine(1);
     return;
   }
+  window.clearTimeout(typingTimer);
   if (cutsceneVoice) cutsceneVoice.pause();
   chapterOneActive = false;
   // Chapter 1's opening cutscene is complete; leave the church scene in place
@@ -338,7 +454,8 @@ settingsClose.addEventListener("click", () => {
 
 musicVolume.addEventListener("input", () => {
   const volume = Number(musicVolume.value) / 100;
-  if (rayeTheme) rayeTheme.volume = volume;
+  if (rayeTheme && !rayeTheme.paused) rayeTheme.volume = volume;
+  if (pyreClassicalTheme && !pyreClassicalTheme.paused) pyreClassicalTheme.volume = volume;
 });
 
 returnMenuButton.addEventListener("click", () => {
@@ -374,7 +491,9 @@ const renderer = new THREE.WebGLRenderer({
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.3;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.035).texture;
@@ -384,6 +503,11 @@ pmrem.dispose();
 scene.add(new THREE.AmbientLight(0xb9c6e8, 0.28));
 
 const keyLight = new THREE.DirectionalLight(0xf4f5ff, 2.0);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(2048,2048);
+keyLight.shadow.camera.left = -16; keyLight.shadow.camera.right = 16;
+keyLight.shadow.camera.top = 16; keyLight.shadow.camera.bottom = -16;
+keyLight.shadow.bias = -0.00025;
 keyLight.position.set(-3.2, 5.5, 5);
 scene.add(keyLight);
 
