@@ -264,7 +264,8 @@ pmrem.dispose();
 const flareUniforms = {
   uTime: { value: 0 },
   uTint: { value: new THREE.Color(0xff3434) },
-  uAspect: { value: 1 }
+  uAspect: { value: 1 },
+  uPulse: { value: 0 }
 };
 const flareMaterial = new THREE.ShaderMaterial({
   uniforms: flareUniforms,
@@ -292,10 +293,10 @@ const flareMaterial = new THREE.ShaderMaterial({
       float core = exp(-r * 5.2);
       float haze = exp(-abs(p.y - sin(p.x * 2.2 + sweep) * 0.07) * 18.0) * exp(-abs(p.x) * 1.2);
       float movingGlint = exp(-length(p - vec2(sin(sweep) * 0.28, cos(sweep * 0.8) * 0.18)) * 18.0);
-      float intensity = rays * 0.22 + fineRays * 0.10 + core * 0.18 + haze * 0.12 + movingGlint * 0.35;
+      float intensity = (rays * 0.68 + fineRays * 0.24 + core * 0.42 + haze * 0.38 + movingGlint * 0.85) * uPulse;
       vec3 spectral = mix(uTint, vec3(0.68, 0.82, 1.0), 0.42 + 0.28 * sin(a * 3.0 + sweep));
       vec3 colour = spectral * intensity;
-      gl_FragColor = vec4(colour, clamp(intensity * 1.8, 0.0, 0.58));
+      gl_FragColor = vec4(colour, clamp(intensity * 1.45, 0.0, 0.82));
     }
   `
 });
@@ -320,6 +321,27 @@ const titleMaterial = new THREE.MeshBasicMaterial({
 const titlePlane = new THREE.Mesh(new THREE.PlaneGeometry(3.9, 1.13), titleMaterial);
 titlePlane.position.set(0, 1.02, -1.55);
 scene.add(titlePlane);
+
+// Several faint, mirrored title images sit within the glass volume. Their
+// different angles create the layered mirror/reflection impression without
+// changing the proportions of the main lettering.
+const internalReflections = [];
+[
+  { x: 0.0, y: 0.02, z: 0.48, ry: Math.PI, rx: 0.08, opacity: 0.27, sx: -0.72, sy: 0.72 },
+  { x: -0.08, y: 0.0, z: 0.30, ry: 0.52, rx: -0.16, opacity: 0.19, sx: 0.58, sy: 0.58 },
+  { x: 0.08, y: 0.04, z: 0.12, ry: -0.62, rx: 0.19, opacity: 0.14, sx: -0.48, sy: 0.48 },
+  { x: 0.0, y: -0.04, z: -0.08, ry: Math.PI + 0.34, rx: -0.1, opacity: 0.11, sx: 0.40, sy: 0.40 }
+].forEach(config => {
+  const material = titleMaterial.clone();
+  material.opacity = 0;
+  const reflected = new THREE.Mesh(titlePlane.geometry, material);
+  reflected.position.set(config.x, 1.02 + config.y, config.z);
+  reflected.rotation.set(config.rx, config.ry, 0);
+  reflected.scale.set(config.sx, config.sy, 1);
+  reflected.userData.targetOpacity = config.opacity;
+  internalReflections.push(reflected);
+  prism.add(reflected);
+});
 function paintSceneTitle(colour) {
   titleContext.clearRect(0, 0, titleCanvas.width, titleCanvas.height);
   titleContext.textAlign = "center";
@@ -431,14 +453,14 @@ function render() {
 
   // Continuous, slow prism animation: a gentle turn and subtle vertical drift.
   const titleElapsed = titleTransitionStarted ? Math.max(0, t - titleTransitionAt) : 0;
-  const zoomProgress = titleTransitionStarted ? Math.min(1, titleElapsed / 1.45) : 0;
-  const easedZoom = 1 - Math.pow(1 - zoomProgress, 3);
+  const zoomProgress = titleTransitionStarted ? Math.min(1, titleElapsed / 2.0) : 0;
+  const easedZoom = zoomProgress * zoomProgress * (3 - 2 * zoomProgress);
 
   prism.rotation.y = Math.sin(t * 0.22) * 0.22 + t * 0.035;
   prism.rotation.x = Math.sin(t * 0.17) * 0.045;
   const introY = -0.12 + Math.sin(t * 0.48) * 0.055;
-  prism.scale.setScalar(1 - easedZoom * 0.53);
-  prism.position.y = introY + easedZoom * 1.22;
+  prism.scale.setScalar(1 - easedZoom * 0.12);
+  prism.position.y = introY + easedZoom * 0.82;
   camera.position.x = 0.15 + Math.sin(t * 0.095) * 0.08;
   camera.position.y = 0.22 + Math.sin(t * 0.13) * 0.035;
   camera.lookAt(0, 0, 0);
@@ -460,7 +482,25 @@ function render() {
 
   flareUniforms.uTime.value = t;
   flareUniforms.uAspect.value = camera.aspect;
-  if (titleTransitionStarted) titleMaterial.opacity = Math.min(1, Math.max(0, (t - titleTransitionAt) / 1.25));
+  if (titleTransitionStarted) {
+    const titleFade = Math.min(1, Math.max(0, (t - titleTransitionAt) / 1.45));
+    titleMaterial.opacity = titleFade;
+    const reflectionFade = Math.min(1, Math.max(0, (t - titleTransitionAt - 2.0) / 1.8));
+    internalReflections.forEach(reflection => {
+      reflection.material.opacity = reflection.userData.targetOpacity * reflectionFade;
+    });
+
+    // A broad flare blooms across the whole screen, then disappears again.
+    // The intervals vary slightly so it feels like an occasional light event.
+    const flareElapsed = Math.max(0, t - titleTransitionAt - 3.0);
+    const flareCycle = flareElapsed % 8.4;
+    const flareIn = Math.min(1, flareCycle / 0.7);
+    const flareOut = Math.min(1, Math.max(0, (2.3 - flareCycle) / 0.9));
+    const flareWindow = flareCycle < 2.3 ? Math.min(flareIn, flareOut) : 0;
+    flareUniforms.uPulse.value = flareWindow * flareWindow * (3 - 2 * flareWindow);
+  } else {
+    flareUniforms.uPulse.value = 0;
+  }
   renderer.render(scene, camera);
   requestAnimationFrame(render);
 }
