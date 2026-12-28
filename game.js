@@ -292,20 +292,25 @@ prismGeometry.translate(0, 0, -prismDepth / 2);
 prismGeometry.computeVertexNormals();
 
 const glass = new THREE.MeshPhysicalMaterial({
-  color: 0xe9efff,
-  metalness: 0,
-  roughness: 0.018,
-  transmission: 0.985,
-  thickness: 2.2,
-  ior: 1.49,
+  color: 0xf3f6ff,
+  metalness: 0.08,
+  roughness: 0.012,
+  transmission: 0.88,
+  thickness: 3.6,
+  ior: 1.52,
   transparent: true,
-  opacity: 0.97,
+  opacity: 0.99,
   clearcoat: 1,
-  clearcoatRoughness: 0.008,
+  clearcoatRoughness: 0.004,
+  iridescence: 0.9,
+  iridescenceIOR: 1.34,
+  iridescenceThicknessRange: [180, 720],
+  specularIntensity: 1,
+  specularColor: new THREE.Color(0xffffff),
   side: THREE.DoubleSide,
-  attenuationColor: new THREE.Color(0xe4e9ff),
-  attenuationDistance: 3.8,
-  envMapIntensity: 2.25,
+  attenuationColor: new THREE.Color(0xe7edff),
+  attenuationDistance: 2.6,
+  envMapIntensity: 3.8,
   depthWrite: false
 });
 
@@ -314,13 +319,45 @@ prism.add(new THREE.Mesh(prismGeometry, glass));
 
 const edgeGeometry = new THREE.EdgesGeometry(prismGeometry, 13);
 const edgeMaterial = new THREE.LineBasicMaterial({
-  color: 0xe1eaff,
+  color: 0xffffff,
   transparent: true,
-  opacity: 0.72
+  opacity: 0.94
 });
 prism.add(new THREE.LineSegments(edgeGeometry, edgeMaterial));
 prism.position.y = -0.12;
 scene.add(prism);
+
+// Narrow spectral highlights make the polished cut-glass edges catch the
+// moving key light. They stay attached to the prism as it rotates.
+const spectralRim = new THREE.PointLight(0xffffff, 2.4, 6, 1.7);
+spectralRim.position.set(-1.65, 1.35, 2.15);
+prism.add(spectralRim);
+const reflectedRim = new THREE.PointLight(0x9bbcff, 1.8, 5, 1.8);
+reflectedRim.position.set(1.7, -0.75, 1.6);
+prism.add(reflectedRim);
+
+// A restrained, translucent inner facet gives the glass a visible depth and
+// catches the same colour cycle as the logo without obscuring it.
+const innerFacet = new THREE.Mesh(
+  new THREE.PlaneGeometry(1.72, 1.32),
+  new THREE.MeshPhysicalMaterial({
+    color: 0xffffff,
+    metalness: 0.16,
+    roughness: 0.025,
+    transmission: 0.62,
+    thickness: 1.8,
+    ior: 1.52,
+    iridescence: 1,
+    iridescenceThicknessRange: [220, 680],
+    transparent: true,
+    opacity: 0.22,
+    side: THREE.DoubleSide,
+    envMapIntensity: 3.2,
+    depthWrite: false
+  })
+);
+innerFacet.position.set(0, 0.02, 0.79);
+prism.add(innerFacet);
 
 function resize() {
   const width = canvas.clientWidth || window.innerWidth;
@@ -357,6 +394,9 @@ function render() {
     lowerLight.color.setHex(colour);
     rimLight.color.setHex(colour);
     keyLight.color.setHex(colour);
+    spectralRim.color.setHex(colour);
+    reflectedRim.color.setHex(colour);
+    edgeMaterial.color.setHex(colour);
     gameLogo.style.setProperty("--prism-colour", colourHex);
   }
 
