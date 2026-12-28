@@ -313,9 +313,90 @@ function buildChurch() {
     candle.position.set(x,1.75,-20.35);church.add(candle);
     const flame=new THREE.PointLight(0xffc98a,.28,3);flame.position.set(x,2.05,-20.35);church.add(flame);
   }
-  const warm=new THREE.PointLight(0xc5a77c,2.2,18,1.8);warm.position.set(0,4,-18);church.add(warm);
-  const cool=new THREE.PointLight(0x8097c4,1.1,22,1.5);cool.position.set(0,6,-5);church.add(cool);
-  const ambient=new THREE.AmbientLight(0x9ca5c0,.22);church.add(ambient);
+  const warm=new THREE.PointLight(0xc5a77c,38,18,1.8);warm.position.set(0,4,-18);church.add(warm);
+  const cool=new THREE.PointLight(0x8097c4,22,22,1.5);cool.position.set(0,6,-5);church.add(cool);
+  const ambient=new THREE.AmbientLight(0x9ca5c0,.42);church.add(ambient);
+  // Replace the crude flat ceiling silhouette with a deep Gothic rib vault.
+  // Each bay is built from curved masonry ribs rather than flat rectangular beams.
+  const archStone = new THREE.MeshStandardMaterial({ color: 0x77716b, roughness: .94, bumpMap: stoneMap, bumpScale: .035 });
+  const moulding = new THREE.MeshStandardMaterial({ color: 0x514b47, roughness: .82 });
+  const makeRib = (points, radius, material) => {
+    const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
+    const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 36, radius, 10, false), material);
+    mesh.castShadow = true; mesh.receiveShadow = true; church.add(mesh); return mesh;
+  };
+  // Pointed transverse arches and paired diagonal vault ribs in every bay.
+  for (let z = 5; z >= -19; z -= 4) {
+    const springY = 5.85, crownY = 8.15, half = 5.65;
+    makeRib([[-half,springY,z],[-4.7,6.65,z],[-3.4,7.45,z],[-1.8,7.95,z],[0,crownY,z],[1.8,7.95,z],[3.4,7.45,z],[4.7,6.65,z],[half,springY,z]], .19, archStone);
+    makeRib([[-half,springY,z],[-3.9,6.75,z],[-1.8,7.65,z],[0,crownY,z],[1.8,7.65,z],[3.9,6.75,z],[half,springY,z]], .105, moulding);
+    // longitudinal ridge and secondary ribs create a visibly deep timber-and-stone roof.
+    if (z > -19) {
+      makeRib([[0,8.05,z],[0,8.08,z-2],[0,8.05,z-4]], .105, moulding);
+      for (const side of [-1,1]) {
+        makeRib([[0,8.12,z],[side*2.7,7.55,z-1.9],[side*5.45,5.95,z-4]], .095, archStone);
+        makeRib([[0,8.12,z],[side*2.7,7.55,z+1.9],[side*5.45,5.95,z+4]], .095, archStone);
+      }
+    }
+  }
+  // Engaged columns with layered bases and capitals, aligned to the nave bays.
+  for (const x of [-5.45,5.45]) for (let z=5;z>=-19;z-=4) {
+    addBox(.82,.24,.92,x,.18,z,trim);
+    addBox(.62,.24,.72,x,.42,z,archStone);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.28,.34,5.25,20,1),archStone);
+    shaft.position.set(x,3.05,z); shaft.castShadow=true; shaft.receiveShadow=true; church.add(shaft);
+    addBox(.92,.24,.96,x,5.78,z,archStone);
+    addBox(1.05,.16,1.08,x,5.96,z,moulding);
+  }
+  // Deep window reveals, stone mullions and tracery-like pointed tops.
+  for (let z=2;z>=-18;z-=5) for (const x of [-5.78,5.78]) {
+    addBox(.25,3.9,1.95,x,4.7,z,archStone);
+    for (const dz of [-.68,0,.68]) addBox(.08,3.15,.055,x + (x<0?.13:-.13),4.72,z+dz,trim);
+    for (const y of [3.15,4.05,4.95,5.85]) addBox(.08,.055,1.72,x + (x<0?.13:-.13),y,z,trim);
+    // Fine pointed lancet ribs in front of the glazing.
+    const xx=x + (x<0?.19:-.19);
+    makeRib([[xx,5.95,z-.78],[xx,6.25,z-.48],[xx,6.43,z],[xx,6.25,z+.48],[xx,5.95,z+.78]],.045,moulding);
+  }
+  // Individual floor slabs with bevelled edges and irregular seams.
+  const slabMat = new THREE.MeshStandardMaterial({ color:0x817b75, map:floorMap, roughness:.88, bumpMap:floorMap, bumpScale:.11 });
+  for (let row=0;row<14;row++) for(let col=0;col<5;col++) {
+    const x=(col-2)*2.35, z=4.5-row*2.05;
+    const slab=new THREE.Mesh(new THREE.BoxGeometry(2.28,.07,1.98),slabMat);
+    slab.position.set(x,.12,z);slab.receiveShadow=true;slab.castShadow=true;church.add(slab);
+  }
+  // Fine timber rails, end caps and repeated carved divisions on the pew backs.
+  const pewDetail = new THREE.MeshStandardMaterial({color:0x241b17,roughness:.7});
+  for(let z=4;z>=-11;z-=2.2) for(const x of [-3.35,3.35]) {
+    addBox(2.48,.055,.055,x,1.94,z-.365,pewDetail);
+    for(let k=-4;k<=4;k++) {
+      const finial=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),wood);
+      finial.position.set(x+k*.27,2.01,z-.36); church.add(finial);
+    }
+    for(const dx of [-1.23,1.23]) {
+      const end=new THREE.Mesh(new THREE.SphereGeometry(.11,12,8),wood);
+      end.position.set(x+dx,2.02,z-.28);church.add(end);
+    }
+  }
+  // Altar linen, carved altar front, small brass details and a more legible cross.
+  const linen = new THREE.MeshStandardMaterial({color:0xc9c4b8,roughness:1});
+  addBox(2.95,.055,1.18,0,1.52,-20.4,linen);
+  for(let x=-1.05;x<=1.05;x+=.35) addBox(.018,.72,.025,x,.82,-19.83,moulding);
+  const brass = new THREE.MeshStandardMaterial({color:0x8e7547,metalness:.72,roughness:.28});
+  addBox(.055,2.25,.055,0,2.7,-21.65,brass);
+  addBox(1.18,.065,.055,0,2.96,-21.65,brass);
+  // A subdued shaft of daylight from the east window and suspended dust motes.
+  const windowLight = new THREE.SpotLight(0xffe8c6, 105, 28, Math.PI/7, .65, 1.4);
+  windowLight.position.set(-5.3,5.6,-7);
+  windowLight.target.position.set(1.5,.4,-13);
+  church.add(windowLight,windowLight.target);
+  const dustMat = new THREE.MeshBasicMaterial({color:0xd9d1bd,transparent:true,opacity:.22});
+  let dustState=0x5a17;
+  const rand=()=>{dustState=(dustState*1664525+1013904223)>>>0;return dustState/4294967296;};
+  for(let i=0;i<180;i++){
+    const mote=new THREE.Mesh(new THREE.SphereGeometry(.012+rand()*.018,6,5),dustMat);
+    mote.position.set((rand()-.5)*8,.4+rand()*5,-19+rand()*24);church.add(mote);
+  }
+  church.traverse(o=>{ if(o.isMesh){o.castShadow=true;o.receiveShadow=true;} });
   scene.add(church);church.visible=false;
 }
 function startChapterOne() {
@@ -472,8 +553,7 @@ window.addEventListener("pagehide", () => {
   }
 });
 
-// Black stage with one stationary glass prism. No characters, chapel, floor,
-// particles or extra scenery: the prism is the sole 3D object in the scene.
+// Shared 3D stage: the title uses the prism; Chapter One reveals the empty Gothic nave.
 const canvas = document.querySelector("#world");
 const scene = new THREE.Scene();
 scene.background = null;
@@ -488,10 +568,11 @@ const renderer = new THREE.WebGLRenderer({
   alpha: true,
   powerPreference: "high-performance"
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1.22;
+renderer.physicallyCorrectLights = true;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -502,7 +583,7 @@ pmrem.dispose();
 
 scene.add(new THREE.AmbientLight(0xb9c6e8, 0.28));
 
-const keyLight = new THREE.DirectionalLight(0xf4f5ff, 2.0);
+const keyLight = new THREE.DirectionalLight(0xf4f5ff, 3.2);
 keyLight.castShadow = true;
 keyLight.shadow.mapSize.set(2048,2048);
 keyLight.shadow.camera.left = -16; keyLight.shadow.camera.right = 16;
