@@ -124,10 +124,8 @@ nextButton.addEventListener("click", () => {
     return;
   }
 
+  nextButton.hidden = true;
   nextButton.disabled = true;
-  nextButton.textContent = language === "ko" ? "완료" : "FINISH";
-  passageNode.textContent = "";
-  passageNode.classList.add("finished");
 });
 
 window.addEventListener("pagehide", () => {
