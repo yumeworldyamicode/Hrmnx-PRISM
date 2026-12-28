@@ -344,17 +344,79 @@ function buildChurch() {
     addBox(.9,.28,.8,-5.45,7.45,z,trim); addBox(.9,.28,.8,5.45,7.45,z,trim);
     addBox(11,.22,.32,0,7.72,z,ribMat);
   }
-  // Tall lancet-like stained glass panels with dark lead divisions.
-  for(let z=2,i=0;z>=-18;z-=5,i++){
-    for(const x of [-5.86,5.86]){
-      addBox(.1,3.4,1.55,x,4.7,z,glassMats[i%glassMats.length]);
-      addBox(.14,3.65,.1,x,4.7,z,trim);
-      addBox(.14,.1,1.7,x,4.7,z,trim);
-      addBox(.14,.1,1.7,x,3.85,z,trim);
-      addBox(.14,.1,1.7,x,5.55,z,trim);
-      addBox(.14,3.4,.09,x,4.7,z-.5,trim);
-      addBox(.14,3.4,.09,x,4.7,z+.5,trim);
+  // Hand-composed stained-glass panels: varied jewel panes, painted medallions,
+  // blackened lead cames and a pointed Gothic crown on each window.
+  function makeStainedGlassTexture(seed) {
+    const canvas=document.createElement("canvas");canvas.width=512;canvas.height=1024;
+    const ctx=canvas.getContext("2d");let state=seed>>>0;
+    const rand=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296;};
+    const palette=["#792d3c","#263e5a","#b08a50","#526b50","#d0c1a0","#593d55","#8b6842"];
+    const lead="#242323";
+    ctx.fillStyle="#262425";ctx.fillRect(0,0,512,1024);
+    // Tall lancet body divided into individually coloured glass pieces.
+    const cells=7;
+    for(let row=0;row<cells;row++)for(let col=0;col<3;col++){
+      const x=12+col*162,y=12+row*142,w=150,h=130;
+      const grad=ctx.createLinearGradient(x,y,x+w,y+h);
+      const colour=palette[Math.floor(rand()*palette.length)];
+      grad.addColorStop(0,colour);grad.addColorStop(.48,colour);
+      grad.addColorStop(1,"#17191b");
+      ctx.fillStyle=grad;ctx.fillRect(x,y,w,h);
+      // Irregular hand-cut pane highlights and cloudy glass inclusions.
+      for(let k=0;k<22;k++){
+        ctx.fillStyle=rand()>.5?"rgba(255,235,190,.09)":"rgba(10,12,18,.10)";
+        ctx.beginPath();ctx.ellipse(x+rand()*w,y+rand()*h,4+rand()*26,2+rand()*14,rand()*Math.PI,0,Math.PI*2);ctx.fill();
+      }
     }
+    // Repeated quatrefoil / rosette medallions painted into the glass.
+    for(const cy of [155,430,705,930]){
+      ctx.save();ctx.translate(256,cy);
+      for(let n=0;n<8;n++){
+        ctx.rotate(Math.PI/4);ctx.fillStyle=palette[(n+Math.floor(seed/7))%palette.length];
+        ctx.beginPath();ctx.ellipse(0,-54,28,58,0,0,Math.PI*2);ctx.fill();
+        ctx.strokeStyle="#b9a77e";ctx.lineWidth=3;ctx.stroke();
+      }
+      ctx.beginPath();ctx.arc(0,0,35,0,Math.PI*2);ctx.fillStyle="#d0b77a";ctx.fill();
+      ctx.beginPath();ctx.arc(0,0,16,0,Math.PI*2);ctx.fillStyle="#4a2934";ctx.fill();
+      ctx.restore();
+    }
+    // Lead seams and perimeter are deliberately broad and slightly uneven.
+    ctx.strokeStyle=lead;ctx.lineWidth=9;
+    for(let x of [8,170,342,504]){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,1024);ctx.stroke();}
+    for(let y=10;y<1024;y+=142){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(512,y);ctx.stroke();}
+    ctx.lineWidth=5;
+    for(let x=85;x<512;x+=85){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,1024);ctx.stroke();}
+    // Crown-shaped pointed head with leaded fan tracery.
+    ctx.beginPath();ctx.moveTo(0,80);ctx.quadraticCurveTo(256,-85,512,80);
+    ctx.strokeStyle=lead;ctx.lineWidth=18;ctx.stroke();
+    for(let i=0;i<=8;i++){
+      const x=28+i*57;
+      ctx.beginPath();ctx.moveTo(256,35);ctx.quadraticCurveTo(x,35,x,165);
+      ctx.strokeStyle=lead;ctx.lineWidth=7;ctx.stroke();
+    }
+    const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
+    tex.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),12);
+    return tex;
+  }
+  for(let z=2,i=0;z>=-18;z-=5,i++) for(const x of [-5.78,5.78]){
+    const tex=makeStainedGlassTexture(170+i*31+(x<0?0:13));
+    const glassMat=new THREE.MeshPhysicalMaterial({
+      map:tex, color:0xffffff, roughness:.24, metalness:.02,
+      transmission:.08, thickness:.035, ior:1.48,
+      emissive:0x5c5140, emissiveMap:tex, emissiveIntensity:.42,
+      side:THREE.DoubleSide
+    });
+    const pane=new THREE.Mesh(new THREE.PlaneGeometry(1.5,3.35),glassMat);
+    pane.rotation.y=x<0?Math.PI/2:-Math.PI/2;
+    pane.position.set(x,4.7,z);pane.castShadow=false;pane.receiveShadow=true;church.add(pane);
+    // Deep stone jambs and a moulded sill frame each opening.
+    addBox(.34,3.75,.12,x,4.7,z-0.84,archStone);
+    addBox(.34,3.75,.12,x,4.7,z+0.84,archStone);
+    addBox(.34,.18,1.85,x,2.82,z,archStone);
+    addBox(.34,.18,1.85,x,6.58,z,archStone);
+    // Narrow leaded vertical bars sit just in front of the glazing.
+    for(const dz of [-.5,0,.5]) addBox(.035,3.32,.035,x+(x<0?.075:-.075),4.7,z+dz,trim);
+    for(const y of [3.65,4.7,5.75]) addBox(.035,.035,1.5,x+(x<0?.075:-.075),y,z,trim);
   }
   // Pews with individual legs, backrests, and worn timber surfaces.
   for(let z=4;z>=-11;z-=2.2){
