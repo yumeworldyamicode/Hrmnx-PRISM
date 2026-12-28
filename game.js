@@ -65,6 +65,7 @@ function typePassage() {
   passageNode.textContent = "";
   passageNode.lang = language;
   nextButton.disabled = true;
+  nextButton.hidden = false;
   nextButton.textContent = passageIndex === passages[language].length - 1
     ? (language === "ko" ? "완료" : "FINISH")
     : (language === "ko" ? "다음" : "NEXT");
@@ -240,11 +241,12 @@ const clock = new THREE.Clock();
 function render() {
   const t = clock.getElapsedTime();
 
-  // The prism itself remains still; only the camera makes a very slow,
-  // restrained movement to give the glass some changing reflections.
-  camera.position.x = 0.15 + Math.sin(t * 0.095) * 0.22;
-  camera.position.y = 0.22 + Math.sin(t * 0.13) * 0.07;
-  camera.position.z = 7.4 + Math.sin(t * 0.075) * 0.12;
+  // Continuous, slow prism animation: a gentle turn and subtle vertical drift.
+  prism.rotation.y = Math.sin(t * 0.22) * 0.22 + t * 0.035;
+  prism.rotation.x = Math.sin(t * 0.17) * 0.045;
+  prism.position.y = -0.12 + Math.sin(t * 0.48) * 0.055;
+  camera.position.x = 0.15 + Math.sin(t * 0.095) * 0.08;
+  camera.position.y = 0.22 + Math.sin(t * 0.13) * 0.035;
   camera.lookAt(0, 0, 0);
 
   renderer.render(scene, camera);
