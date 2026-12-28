@@ -147,3 +147,48 @@ button { font: inherit; }
   opacity: 0 !important;
   visibility: hidden;
 }
+
+
+/* Simple title screen: native HTML lettering in white, with the prism
+   rendered behind the interface at its unchanged scene position. */
+#game-shell.title-active #world {
+  z-index: 0;
+}
+.title-screen {
+  z-index: 2;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.2s ease;
+}
+.title-screen.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+.title-screen .game-logo {
+  z-index: 3;
+  color: #fff;
+  opacity: 0;
+  visibility: visible;
+  transform: none;
+  text-shadow: none;
+  transition: opacity 1.2s ease;
+}
+.title-screen.visible .game-logo {
+  opacity: 1;
+  transform: none;
+}
+.title-screen .logo-main,
+.title-screen .logo-subtitle {
+  color: #fff;
+}
+.title-menu, .settings-panel, .new-game-panel {
+  opacity: 0;
+  transform: none;
+  transition: opacity 1.2s ease;
+}
+.title-screen.visible .title-menu,
+.title-screen.visible .settings-panel:not([hidden]),
+.title-screen.visible .new-game-panel:not([hidden]) {
+  opacity: 1;
+  transform: none;
+}
