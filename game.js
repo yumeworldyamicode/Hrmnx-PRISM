@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js";
+import { buildNave, buildGothicPiers, buildRibVaults, buildClerestory } from "./church-architecture.js";
 
 const AUDIO_BASE = "https://p.hrmnx.site/assets/audio/";
 
@@ -328,25 +329,8 @@ function buildChurch() {
   const archStone = new THREE.MeshStandardMaterial({ color: 0x77716b, roughness: .94, map: stoneMap, roughnessMap: stoneMap.userData.roughnessMap, normalMap: stoneMap.userData.normalMap, normalScale: new THREE.Vector2(.55,.55) });
   const moulding = new THREE.MeshStandardMaterial({ color: 0x514b47, roughness: .82 });
 
-  // Broad stone nave, tiled floor, and heavy masonry walls.
-  addBox(13,.38,30,0,-.2,-8,darkStone);
-  addBox(13,.12,30,0,.03,-8,trim);
-  for(let x=-5.4;x<=5.4;x+=1.8) for(let z=-22;z<=5;z+=2.2)
-    addBox(1.72,.035,2.12,x,.015,z,darkStone);
-  addBox(13,.45,5,0,.18,-19,stone);
-  addBox(12,.35,4,0,.12,6,stone);
-  addBox(.72,8.5,30,-6.25,3.8,-8,stone);
-  addBox(.72,8.5,30,6.25,3.8,-8,stone);
-  addBox(13,.7,30,0,8,-8,darkStone);
-  // Repeated vault ribs, pilasters, and moulded capitals.
-  for(let z=4;z>=-20;z-=4){
-    const ribMat=new THREE.MeshStandardMaterial({color:0x554d49,roughness:.88});
-    const left=new THREE.Mesh(new THREE.BoxGeometry(.32,8,.32),ribMat);
-    left.position.set(-5.4,4,z);left.rotation.z=-.68;left.castShadow=true;church.add(left);
-    const right=left.clone();right.position.x=5.4;right.rotation.z=.68;church.add(right);
-    addBox(.9,.28,.8,-5.45,7.45,z,trim); addBox(.9,.28,.8,5.45,7.45,z,trim);
-    addBox(11,.22,.32,0,7.72,z,ribMat);
-  }
+  // French High Gothic nave shell: individual masonry courses and deep wall bays.
+  buildNave(THREE, church, darkStone, stone, trim);
   // Hand-composed stained-glass panels: varied jewel panes, painted medallions,
   // blackened lead cames and a pointed Gothic crown on each window.
   function makeStainedGlassTexture(seed) {
@@ -562,74 +546,10 @@ function buildChurch() {
   const warm=new THREE.PointLight(0xc5a77c,38,18,1.8);warm.position.set(0,4,-18);church.add(warm);
   const cool=new THREE.PointLight(0x8097c4,22,22,1.5);cool.position.set(0,6,-5);church.add(cool);
   const ambient=new THREE.AmbientLight(0x9ca5c0,.42);church.add(ambient);
-  // Replace the crude flat ceiling silhouette with a deep Gothic rib vault.
-  // Each bay is built from curved masonry ribs rather than flat rectangular beams.
-  const makeRib = (points, radius, material) => {
-    const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
-    const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 36, radius, 10, false), material);
-    mesh.castShadow = true; mesh.receiveShadow = true; church.add(mesh); return mesh;
-  };
-  // Pointed transverse arches and paired diagonal vault ribs in every bay.
-  for (let z = 5; z >= -19; z -= 4) {
-    const springY = 5.85, crownY = 8.15, half = 5.65;
-    makeRib([[-half,springY,z],[-4.7,6.65,z],[-3.4,7.45,z],[-1.8,7.95,z],[0,crownY,z],[1.8,7.95,z],[3.4,7.45,z],[4.7,6.65,z],[half,springY,z]], .19, archStone);
-    makeRib([[-half,springY,z],[-3.9,6.75,z],[-1.8,7.65,z],[0,crownY,z],[1.8,7.65,z],[3.9,6.75,z],[half,springY,z]], .105, moulding);
-    // longitudinal ridge and secondary ribs create a visibly deep timber-and-stone roof.
-    if (z > -19) {
-      makeRib([[0,8.05,z],[0,8.08,z-2],[0,8.05,z-4]], .105, moulding);
-      for (const side of [-1,1]) {
-        makeRib([[0,8.12,z],[side*2.7,7.55,z-1.9],[side*5.45,5.95,z-4]], .095, archStone);
-        makeRib([[0,8.12,z],[side*2.7,7.55,z+1.9],[side*5.45,5.95,z+4]], .095, archStone);
-      }
-    }
-  }
-  // Carved Gothic piers: octagonal shafts, moulded bases and layered capitals.
-  const capitalStone = new THREE.MeshStandardMaterial({color:0x8a8278,map:stoneMap,roughness:.92,normalMap:stoneMap.userData.normalMap,normalScale:new THREE.Vector2(.45,.45)});
-  const leafStone = new THREE.MeshStandardMaterial({color:0x696159,roughness:.9});
-  for (const x of [-5.45,5.45]) for (let z=5;z>=-19;z-=4) {
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(.48,.53,.2,8),archStone);
-    base.position.set(x,.22,z);base.castShadow=true;base.receiveShadow=true;church.add(base);
-    const torus = new THREE.Mesh(new THREE.TorusGeometry(.36,.075,8,8),moulding);
-    torus.rotation.x=Math.PI/2;torus.position.set(x,.48,z);church.add(torus);
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.285,.34,5.05,8,1),capitalStone);
-    shaft.position.set(x,3.12,z);shaft.castShadow=true;shaft.receiveShadow=true;church.add(shaft);
-    // Fine vertical flutes catch the window light along the stone shaft.
-    for(let n=0;n<8;n++){
-      const a=n*Math.PI/4;
-      const flute=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,4.55,6),moulding);
-      flute.position.set(x+Math.cos(a)*.281,3.12,z+Math.sin(a)*.281);
-      flute.castShadow=true;church.add(flute);
-    }
-    const neck=new THREE.Mesh(new THREE.CylinderGeometry(.38,.31,.22,8),moulding);
-    neck.position.set(x,5.72,z);church.add(neck);
-    const abacus=new THREE.Mesh(new THREE.CylinderGeometry(.57,.4,.24,8),capitalStone);
-    abacus.position.set(x,5.96,z);abacus.castShadow=true;church.add(abacus);
-    const upper=new THREE.Mesh(new THREE.CylinderGeometry(.52,.57,.13,8),moulding);
-    upper.position.set(x,6.14,z);church.add(upper);
-    // Stylised carved leaf bosses around the capital, kept shallow like worn stone carving.
-    for(let n=0;n<8;n++){
-      const a=n*Math.PI/4;
-      const leafShape=new THREE.Shape();
-      leafShape.moveTo(0,0);leafShape.quadraticCurveTo(-.12,.18,-.045,.43);
-      leafShape.quadraticCurveTo(0,.5,.045,.43);leafShape.quadraticCurveTo(.12,.18,0,0);
-      const leafGeo=new THREE.ShapeGeometry(leafShape,8);
-      const leaf=new THREE.Mesh(leafGeo,leafStone);
-      leaf.position.set(x+Math.cos(a)*.39,5.78,z+Math.sin(a)*.39);
-      leaf.rotation.y=-a;leaf.scale.set(.85,.85,.85);church.add(leaf);
-    }
-    // Projecting impost mouldings visually connect each pier to the vault ribs.
-    const impost=new THREE.Mesh(new THREE.CylinderGeometry(.62,.48,.16,8),archStone);
-    impost.position.set(x,6.28,z);impost.castShadow=true;church.add(impost);
-  }
-  // Deep window reveals, stone mullions and tracery-like pointed tops.
-  for (let z=2;z>=-18;z-=5) for (const x of [-5.78,5.78]) {
-    addBox(.25,3.9,1.95,x,4.7,z,archStone);
-    for (const dz of [-.68,0,.68]) addBox(.08,3.15,.055,x + (x<0?.13:-.13),4.72,z+dz,trim);
-    for (const y of [3.15,4.05,4.95,5.85]) addBox(.08,.055,1.72,x + (x<0?.13:-.13),y,z,trim);
-    // Fine pointed lancet ribs in front of the glazing.
-    const xx=x + (x<0?.19:-.19);
-    makeRib([[xx,5.95,z-.78],[xx,6.25,z-.48],[xx,6.43,z],[xx,6.25,z+.48],[xx,5.95,z+.78]],.045,moulding);
-  }
+  // Independent French Gothic systems: rib vaults, clustered piers and clerestory.
+  buildRibVaults(THREE, church, archStone, moulding);
+  buildGothicPiers(THREE, church, archStone, moulding);
+  buildClerestory(THREE, church, archStone, moulding);
   // Individual floor slabs with bevelled edges and irregular seams.
   const slabMat = new THREE.MeshStandardMaterial({ color:0x817b75, map:floorMap, roughness:.9, roughnessMap:floorMap.userData.roughnessMap, normalMap:floorMap.userData.normalMap, normalScale:new THREE.Vector2(.9,.9), bumpMap:floorMap, bumpScale:.025 });
   for (let row=0;row<14;row++) for(let col=0;col<5;col++) {
