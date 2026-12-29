@@ -35,13 +35,13 @@ export function buildNave(THREE, church, floorMaterial, wallMaterial, trimMateri
     for (let row = 0; row < 17; row++) {
       const y = 0.42 + row * 0.46;
       const offset = row % 2 ? 0.68 : 0;
-      for (let col = 0; col < 20; col++) {
-        const z = 5.55 - col * 1.45 + offset;
+      for (let col = 0; col < 11; col++) {
+        const z = 5.25 - col * 2.6 + (row % 2 ? 1.3 : 0);
         const isWindowOpening = y > 2.75 && y < 6.75 &&
-          windowCenters.some(center => Math.abs(z - center) < 0.92);
+          windowCenters.some(center => Math.abs(z - center) < 1.38);
         if (isWindowOpening) continue;
 
-        const block = new THREE.BoxGeometry(0.66, 0.425, 1.405);
+        const block = new THREE.BoxGeometry(0.66, 0.425, 2.52);
         const mesh = addMesh(THREE, church, block, wallMaterial, [x, y, z]);
         mesh.castShadow = true;
         mesh.receiveShadow = true;
@@ -63,8 +63,8 @@ export function buildNave(THREE, church, floorMaterial, wallMaterial, trimMateri
   // Exterior-facing buttress masses are visible in the nave as deep pilaster returns.
   for (const x of wallX) {
     for (let z = 4; z >= -20; z -= 4) {
-      addMesh(THREE, church, new THREE.BoxGeometry(0.42, 6.25, 0.78), wallMaterial, [x + (x < 0 ? 0.28 : -0.28), 3.35, z]);
-      addMesh(THREE, church, new THREE.BoxGeometry(0.58, 0.22, 0.94), trimMaterial, [x + (x < 0 ? 0.28 : -0.28), 6.55, z]);
+      addMesh(THREE, church, new THREE.BoxGeometry(0.42, 6.25, 0.78), wallMaterial, [x + (x < 0 ? -0.28 : 0.28), 3.35, z]);
+      addMesh(THREE, church, new THREE.BoxGeometry(0.58, 0.22, 0.94), trimMaterial, [x + (x < 0 ? -0.28 : 0.28), 6.55, z]);
     }
   }
 }
@@ -183,7 +183,8 @@ export function buildClerestory(THREE, church, stoneMaterial, trimMaterial) {
   for (let z = 2; z >= -18; z -= 5) {
     for (const x of [-5.78, 5.78]) {
       // Deep jambs and sills make the glazing sit inside the masonry.
-      addMesh(THREE, church, new THREE.BoxGeometry(0.32, 3.95, 1.95), stoneMaterial, [x, 4.7, z]);
+      addMesh(THREE, church, new THREE.BoxGeometry(0.34, 3.9, 0.18), stoneMaterial, [x, 4.7, z - 0.91]);
+      addMesh(THREE, church, new THREE.BoxGeometry(0.34, 3.9, 0.18), stoneMaterial, [x, 4.7, z + 0.91]);
       addMesh(THREE, church, new THREE.BoxGeometry(0.48, 0.2, 2.08), trimMaterial, [x, 2.78, z]);
       addMesh(THREE, church, new THREE.BoxGeometry(0.48, 0.18, 2.08), trimMaterial, [x, 6.62, z]);
 
