@@ -303,19 +303,7 @@ export function buildExteriorButtresses(THREE, church, stoneMaterial, trimMateri
   const roofMaterial = stoneMaterial.clone();
   roofMaterial.color = new THREE.Color(0x625e5a);
   roofMaterial.roughness = 1;
-  const roofPositions = [];
-  const roofIndices = [];
-  const roofLength = 30.6;
-  for (const z of [-23.3, 7.3]) {
-    roofPositions.push(-7.15, 6.45, z, 0, 9.35, z, 7.15, 6.45, z);
-  }
-  roofIndices.push(0, 1, 3, 1, 4, 3, 1, 2, 4, 2, 5, 4);
-  const roofGeometry = new THREE.BufferGeometry();
-  roofGeometry.setAttribute("position", new THREE.Float32BufferAttribute(roofPositions, 3));
-  roofGeometry.setIndex(roofIndices);
-  roofGeometry.computeVertexNormals();
-  const roof = new THREE.Mesh(roofGeometry, roofMaterial);
-  roof.geometry = new THREE.BufferGeometry();
+  const roof = new THREE.Mesh(new THREE.BufferGeometry(), roofMaterial);
   const vertices = new Float32Array([
     -7.15,6.45,-23.3, 0,9.35,-23.3, -7.15,6.45,7.3,
     0,9.35,-23.3, 0,9.35,7.3, -7.15,6.45,7.3,
