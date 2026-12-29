@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js";
-import { buildNave, buildGothicPiers, buildRibVaults, buildClerestory } from "./church-architecture.js";
+import { buildNave, buildGothicPiers, buildRibVaults, buildClerestory, buildCarvedCapitals } from "./church-architecture.js";
 
 const AUDIO_BASE = "https://p.hrmnx.site/assets/audio/";
 
@@ -550,6 +550,7 @@ function buildChurch() {
   buildRibVaults(THREE, church, archStone, moulding);
   buildGothicPiers(THREE, church, archStone, moulding);
   buildClerestory(THREE, church, archStone, moulding);
+  buildCarvedCapitals(THREE, church, archStone, moulding);
   // Individual floor slabs with bevelled edges and irregular seams.
   const slabMat = new THREE.MeshStandardMaterial({ color:0x817b75, map:floorMap, roughness:.9, roughnessMap:floorMap.userData.roughnessMap, normalMap:floorMap.userData.normalMap, normalScale:new THREE.Vector2(.9,.9), bumpMap:floorMap, bumpScale:.025 });
   for (let row=0;row<14;row++) for(let col=0;col<5;col++) {
