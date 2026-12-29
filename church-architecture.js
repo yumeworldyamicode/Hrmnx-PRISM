@@ -243,6 +243,81 @@ export function buildRibVaults(THREE, church, ribMaterial, mouldingMaterial) {
   addMesh(THREE, church, new THREE.TubeGeometry(ridge, 72, 0.12, 12, false), mouldingMaterial, [0, 0, 0]);
 }
 
+
+export function buildExteriorButtresses(THREE, church, stoneMaterial, trimMaterial) {
+  const buttressStone = stoneMaterial.clone();
+  buttressStone.color = new THREE.Color(0x9b9182);
+  const darkMoulding = trimMaterial.clone();
+  darkMoulding.color = new THREE.Color(0x5d554c);
+
+  // The flying arches bridge the high nave wall to independent outer piers.
+  // They are repeated on both sides, one pair for each structural bay.
+  for (const side of [-1, 1]) {
+    for (let z = 4; z >= -20; z -= 4) {
+      const outerX = side * 9.05;
+      const innerX = side * 6.15;
+
+      addMesh(THREE, church, new THREE.BoxGeometry(1.05, 0.72, 1.22),
+        buttressStone, [outerX, 0.38, z]);
+      addMesh(THREE, church, new THREE.BoxGeometry(0.78, 4.85, 0.88),
+        buttressStone, [outerX, 2.95, z]);
+      addMesh(THREE, church, new THREE.BoxGeometry(1.22, 0.28, 1.25),
+        darkMoulding, [outerX, 5.38, z]);
+      addMesh(THREE, church, new THREE.BoxGeometry(0.92, 0.34, 0.98),
+        buttressStone, [outerX, 5.68, z]);
+
+      // Two curved stone arms brace the clerestory, with a small open gap
+      // beneath each arch rather than a solid diagonal slab.
+      for (const dz of [-0.34, 0.34]) {
+        const points = [
+          new THREE.Vector3(side * 6.02, 6.18, z + dz),
+          new THREE.Vector3(side * 6.65, 6.62, z + dz),
+          new THREE.Vector3(side * 7.45, 6.12, z + dz),
+          new THREE.Vector3(side * 8.28, 5.35, z + dz),
+          new THREE.Vector3(side * 8.82, 5.34, z + dz)
+        ];
+        const curve = new THREE.CatmullRomCurve3(points);
+        addMesh(THREE, church, new THREE.TubeGeometry(curve, 32, 0.19, 10, false),
+          buttressStone, [0, 0, 0]);
+      }
+
+      // Pinnacle: square crocketed base, octagonal shaft and steep cap.
+      addMesh(THREE, church, new THREE.BoxGeometry(0.96, 0.22, 0.96),
+        darkMoulding, [outerX, 5.92, z]);
+      addMesh(THREE, church, new THREE.CylinderGeometry(0.34, 0.46, 1.05, 8),
+        buttressStone, [outerX, 6.53, z]);
+      addMesh(THREE, church, new THREE.ConeGeometry(0.43, 0.9, 8),
+        buttressStone, [outerX, 7.48, z]);
+      for (let n = 0; n < 8; n++) {
+        const angle = n * Math.PI / 4;
+        const crock = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.28, 6), darkMoulding);
+        crock.position.set(outerX + Math.cos(angle) * 0.34, 6.9, z + Math.sin(angle) * 0.34);
+        crock.rotation.z = -Math.PI / 2 + angle;
+        crock.castShadow = true;
+        church.add(crock);
+      }
+    }
+  }
+
+  // A steep paired roof silhouette caps the clerestory above the stone vault.
+  const roofMaterial = stoneMaterial.clone();
+  roofMaterial.color = new THREE.Color(0x625e5a);
+  roofMaterial.roughness = 1;
+  const roof = new THREE.Mesh(new THREE.BufferGeometry(), roofMaterial);
+  const vertices = new Float32Array([
+    -7.15,6.45,-23.3, 0,9.35,-23.3, -7.15,6.45,7.3,
+    0,9.35,-23.3, 0,9.35,7.3, -7.15,6.45,7.3,
+    0,9.35,-23.3, 7.15,6.45,-23.3, 0,9.35,7.3,
+    7.15,6.45,-23.3, 7.15,6.45,7.3, 0,9.35,7.3
+  ]);
+  roof.geometry.setAttribute("position", new THREE.BufferAttribute(vertices, 3));
+  roof.geometry.computeVertexNormals();
+  roof.material.side = THREE.DoubleSide;
+  roof.castShadow = true;
+  roof.receiveShadow = true;
+  church.add(roof);
+}
+
 export function buildClerestory(THREE, church, stoneMaterial, trimMaterial) {
   for (let z = 2; z >= -18; z -= 5) {
     for (const x of [-5.78, 5.78]) {
