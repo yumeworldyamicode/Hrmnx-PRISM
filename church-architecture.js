@@ -100,6 +100,70 @@ export function buildGothicPiers(THREE, church, stoneMaterial, trimMaterial) {
   }
 }
 
+
+export function buildCarvedCapitals(THREE, church, stoneMaterial, shadowMaterial) {
+  // Leaf-carved capitals soften the transition from clustered shafts to the vault.
+  const leafMaterial = stoneMaterial.clone();
+  leafMaterial.color = new THREE.Color(0xc0b5a3);
+  const beadMaterial = shadowMaterial.clone();
+  beadMaterial.color = new THREE.Color(0x756b60);
+
+  for (const x of [-5.42, 5.42]) {
+    for (let z = 5; z >= -19; z -= 4) {
+      // A continuous astragal ring anchors the foliage to the pier.
+      addMesh(THREE, church, new THREE.TorusGeometry(0.39, 0.055, 8, 24), beadMaterial, [x, 5.78, z]);
+      for (let n = 0; n < 12; n++) {
+        const angle = n * Math.PI / 6;
+        const leaf = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), leafMaterial);
+        leaf.position.set(x + Math.cos(angle) * 0.39, 5.91, z + Math.sin(angle) * 0.39);
+        leaf.scale.set(0.105, 0.235, 0.075);
+        leaf.rotation.z = -Math.cos(angle) * 0.32;
+        leaf.rotation.x = Math.sin(angle) * 0.32;
+        leaf.castShadow = true;
+        leaf.receiveShadow = true;
+        church.add(leaf);
+
+        const tip = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.19, 7), leafMaterial);
+        tip.position.set(x + Math.cos(angle) * 0.48, 6.08, z + Math.sin(angle) * 0.48);
+        tip.rotation.z = -Math.PI / 2 + angle;
+        tip.castShadow = true;
+        church.add(tip);
+      }
+      // Small quatrefoil boss on the capital's outward face.
+      const boss = new THREE.Group();
+      for (let petal = 0; petal < 4; petal++) {
+        const angle = petal * Math.PI / 2;
+        const lobe = new THREE.Mesh(new THREE.SphereGeometry(0.105, 12, 9), beadMaterial);
+        lobe.position.set(Math.cos(angle) * 0.105, Math.sin(angle) * 0.105, 0);
+        lobe.scale.set(1, 1.15, 0.42);
+        boss.add(lobe);
+      }
+      const center = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 9), leafMaterial);
+      center.position.z = 0.035;
+      boss.add(center);
+      boss.position.set(x, 6.02, z - 0.53);
+      church.add(boss);
+    }
+  }
+
+  // Carved bosses mark the meeting of the diagonal ribs in every vault bay.
+  for (let z = 5; z >= -19; z -= 4) {
+    const boss = new THREE.Group();
+    for (let petal = 0; petal < 8; petal++) {
+      const angle = petal * Math.PI / 4;
+      const lobe = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), leafMaterial);
+      lobe.position.set(Math.cos(angle) * 0.19, Math.sin(angle) * 0.19, 0);
+      lobe.scale.set(1.05, 0.78, 0.55);
+      boss.add(lobe);
+    }
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), beadMaterial);
+    core.position.z = 0.055;
+    boss.add(core);
+    boss.position.set(0, 8.34, z);
+    church.add(boss);
+  }
+}
+
 export function buildRibVaults(THREE, church, ribMaterial, mouldingMaterial) {
   const halfWidth = 5.42;
   const springY = 6.12;

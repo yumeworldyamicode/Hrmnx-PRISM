@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js";
-import { buildNave, buildGothicPiers, buildRibVaults, buildClerestory } from "./church-architecture.js";
+import { buildNave, buildGothicPiers, buildRibVaults, buildClerestory, buildCarvedCapitals } from "./church-architecture.js";
 
 const AUDIO_BASE = "https://p.hrmnx.site/assets/audio/";
 
@@ -396,14 +396,7 @@ function buildChurch() {
     const pane=new THREE.Mesh(new THREE.PlaneGeometry(1.5,3.35),glassMat);
     pane.rotation.y=x<0?Math.PI/2:-Math.PI/2;
     pane.position.set(x,4.7,z);pane.castShadow=false;pane.receiveShadow=true;church.add(pane);
-    // Deep stone jambs and a moulded sill frame each opening.
-    addBox(.34,3.75,.12,x,4.7,z-0.84,archStone);
-    addBox(.34,3.75,.12,x,4.7,z+0.84,archStone);
-    addBox(.34,.18,1.85,x,2.82,z,archStone);
-    addBox(.34,.18,1.85,x,6.58,z,archStone);
-    // Narrow leaded vertical bars sit just in front of the glazing.
-    for(const dz of [-.5,0,.5]) addBox(.035,3.32,.035,x+(x<0?.075:-.075),4.7,z+dz,trim);
-    for(const y of [3.65,4.7,5.75]) addBox(.035,.035,1.5,x+(x<0?.075:-.075),y,z,trim);
+    // The modular clerestory supplies the stone reveals and tracery.
   }
   // Sculpted timber pews: bevelled seat boards, shaped backrests, turned supports and carved end panels.
   const pewEdge = new THREE.MeshStandardMaterial({color:0x2d1d16,map:woodMap,roughness:.72,normalMap:woodMap.userData.normalMap});
@@ -550,6 +543,7 @@ function buildChurch() {
   buildRibVaults(THREE, church, archStone, moulding);
   buildGothicPiers(THREE, church, archStone, moulding);
   buildClerestory(THREE, church, archStone, moulding);
+  buildCarvedCapitals(THREE, church, archStone, moulding);
   // Individual floor slabs with bevelled edges and irregular seams.
   const slabMat = new THREE.MeshStandardMaterial({ color:0x817b75, map:floorMap, roughness:.9, roughnessMap:floorMap.userData.roughnessMap, normalMap:floorMap.userData.normalMap, normalScale:new THREE.Vector2(.9,.9), bumpMap:floorMap, bumpScale:.025 });
   for (let row=0;row<14;row++) for(let col=0;col<5;col++) {
