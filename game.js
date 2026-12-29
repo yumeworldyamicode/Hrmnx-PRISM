@@ -396,14 +396,7 @@ function buildChurch() {
     const pane=new THREE.Mesh(new THREE.PlaneGeometry(1.5,3.35),glassMat);
     pane.rotation.y=x<0?Math.PI/2:-Math.PI/2;
     pane.position.set(x,4.7,z);pane.castShadow=false;pane.receiveShadow=true;church.add(pane);
-    // Deep stone jambs and a moulded sill frame each opening.
-    addBox(.34,3.75,.12,x,4.7,z-0.84,archStone);
-    addBox(.34,3.75,.12,x,4.7,z+0.84,archStone);
-    addBox(.34,.18,1.85,x,2.82,z,archStone);
-    addBox(.34,.18,1.85,x,6.58,z,archStone);
-    // Narrow leaded vertical bars sit just in front of the glazing.
-    for(const dz of [-.5,0,.5]) addBox(.035,3.32,.035,x+(x<0?.075:-.075),4.7,z+dz,trim);
-    for(const y of [3.65,4.7,5.75]) addBox(.035,.035,1.5,x+(x<0?.075:-.075),y,z,trim);
+    // The modular clerestory supplies the stone reveals and tracery.
   }
   // Sculpted timber pews: bevelled seat boards, shaped backrests, turned supports and carved end panels.
   const pewEdge = new THREE.MeshStandardMaterial({color:0x2d1d16,map:woodMap,roughness:.72,normalMap:woodMap.userData.normalMap});
